@@ -334,12 +334,34 @@ function button(p) {
 	if (p && p.slug === SLUG) warm('cons');
 	if (p && p.slug === RED_SLUG) warm('red');
 	if (p && p.slug === RED_SLUG && !PREVIEW) return redButton(p);
+	if (p && p.slug === GIFT_SLUG && !PREVIEW) return giftButton(p);
 	if (!p || p.slug !== SLUG || PREVIEW || refused) return null;
 	const b = el('button', 'cons-btn', DOOR_SVG + '<span>The Conservatory of Unsaid Things</span>');
 	b.type = 'button';
 	b.setAttribute('aria-label', 'The Conservatory of Unsaid Things: answer its question to go in');
 	b.addEventListener('pointerdown', (e) => e.stopPropagation());
 	b.addEventListener('click', (e) => { e.stopPropagation(); ask(p); });
+	return b;
+}
+
+// "The Hardest Gift I Gave": her room (static/rooms/hardest-gift/, a page of
+// its own, built in three.js). PREVIEW BRANCH ONLY: the screen fades to black
+// and the room opens; "Back to the gallery" brings the visitor home.
+const GIFT_SLUG = 'the-hardest-gift-i-gave';
+const FEATHER_SVG = '<svg aria-hidden="true" width="16" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C12 4 6 9 5 19"/><path d="M20 4c0 7-5 12-12 13"/><path d="M5 19l-2 2"/></svg>';
+function giftButton(p) {
+	const b = el('button', 'cons-btn', FEATHER_SVG + '<span>Step into her room</span>');
+	b.type = 'button';
+	b.setAttribute('aria-label', 'Step into her room: the room of The Hardest Gift I Gave');
+	b.addEventListener('pointerdown', (e) => e.stopPropagation());
+	b.addEventListener('click', (e) => {
+		e.stopPropagation();
+		const veil = document.createElement('div');
+		veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity 1.4s ease;z-index:9999;pointer-events:none';
+		document.body.appendChild(veil);
+		requestAnimationFrame(() => { veil.style.opacity = '1'; });
+		setTimeout(() => { location.href = 'rooms/hardest-gift/'; }, 1450);
+	});
 	return b;
 }
 
