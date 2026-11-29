@@ -20,12 +20,12 @@
 <a id="back" href="../../">← Back to the gallery</a>
 <div id="hud"></div>
 <div id="veil"></div>
-<div id="hint" style="position:fixed;left:0;right:0;top:46%;text-align:center;color:#d9c9a3;font-size:13px;letter-spacing:.22em;text-transform:uppercase;opacity:.75;z-index:2;pointer-events:none;transition:opacity 1.2s">Scroll or swipe, slowly</div>
+<div id="hint" style="position:fixed;left:0;right:0;top:46%;text-align:center;color:#d9c9a3;font-size:13px;letter-spacing:.22em;text-transform:uppercase;opacity:.75;z-index:2;pointer-events:none;transition:opacity 1.2s">Drag to look around · tap a place below</div>
 <script type="module" src="./room.js"></script>
 <script>
   // fade in from black once the room is drawn (the gallery fades out to black)
   const t0 = Date.now(); (function wait(){ if (window.__furn || Date.now() - t0 > 15000) document.getElementById('veil').classList.add('off'); else setTimeout(wait, 200); })();
-  const hideHint = () => { const h = document.getElementById('hint'); if (h) h.style.opacity = 0; }; addEventListener('wheel', hideHint, { once: true }); addEventListener('touchmove', hideHint, { once: true });
+  const hideHint = () => { const h = document.getElementById('hint'); if (h) h.style.opacity = 0; }; addEventListener('pointerdown', hideHint, { once: true }); setTimeout(hideHint, 5000);
 </script>
 </body>
 </html>
