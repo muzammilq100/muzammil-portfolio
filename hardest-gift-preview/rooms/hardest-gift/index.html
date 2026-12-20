@@ -19,6 +19,17 @@
 <body>
 <div id="hud"></div>
 <div id="veil"></div>
+<div id="diag" style="display:none;position:fixed;inset:0;z-index:60;background:#0b0b0c;color:#e6d6b0;font:15px/1.6 Georgia,serif;padding:14% 9%;text-align:center"></div>
+<script>
+  // if the room cannot start, say why on the screen instead of staying black
+  (function(){ const d = document.getElementById('diag'); const show = (h) => { d.innerHTML = h; d.style.display = 'block'; };
+    let gl = null; try { const c = document.createElement('canvas'); gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
+    if (!gl) show('This browser has 3D graphics switched off for this page.<br><br>Chrome does this for a while after a page has crashed. Close Chrome completely (swipe it away from your recent apps), open it again and reload.<br><br><span style="opacity:.6;font-size:13px">(no WebGL)</span>');
+    const err = (m) => { if (d.style.display === 'block') return; show('The room could not start.<br><br><span style="opacity:.7;font-size:13px">' + String(m).replace(/[<>&]/g, '') + '</span>'); };
+    addEventListener('error', (e) => err((e.message || 'error') + ' @ ' + (e.filename || '').split('/').pop() + ':' + (e.lineno || '')));
+    addEventListener('unhandledrejection', (e) => err('promise: ' + (e.reason && (e.reason.message || e.reason))));
+  })();
+</script>
 <script type="module" src="./room.js"></script>
 <script>
   // fade in from black once the room is drawn (the gallery fades out to black)
