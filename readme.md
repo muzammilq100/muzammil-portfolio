@@ -117,3 +117,21 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
 - "GAP - deco object - vintage projector" by Hana Soojin E Stoffels (https://sketchfab.com/3d-models/gap-deco-object-vintage-projector-d6ed3f8ad84b47b5867e2addc3ccf586), licensed under CC BY 4.0; taken apart into its body and two reels (`res/redroom/proj_*.bin`).
 - "Side Table Tall 01" from Poly Haven (https://polyhaven.com, CC0).
 - Darkroom props from Poly Haven (https://polyhaven.com, CC0): "Plastic Bottle Gallon", "Multi Cleaner 5 Litre", "Pull Chain Light Socket" and "Lightbulb 01".
+
+## The Hardest Gift room: hands and sound credits
+
+- Her hands: a photo-scanned female hand (royalty-free), rigged, mirrored for the left hand and given a longer forearm, in `static/rooms/hardest-gift/models*/hands.glb`.
+- Sounds (Freesound, trimmed and compressed, in `static/rooms/hardest-gift/snd/`):
+  - "paper crumpling up" by xtrgamr (https://freesound.org/s/257775/), CC BY 4.0.
+  - "fire crackling" by daenerys (https://freesound.org/s/260713/), CC BY 4.0.
+  - "bird cage sounds" by 15050_francois (https://freesound.org/s/325712/), CC BY-NC 3.0 (no commercial use).
+  - "female sobbing" by idalize (https://freesound.org/s/408211/), CC BY-NC 4.0 (no commercial use); only its first seconds.
+  - "yawning" by danieka (https://freesound.org/s/221519/), CC0.
+  - "drawer open" by zhr (https://freesound.org/s/513271/), CC0.
+  - "Barefeet Walking on Wooden Floor" by krnash (https://freesound.org/s/389792/), CC0.
+  - "tea poured in cup" by growlerr (https://freesound.org/s/333050/), CC0.
+  - "Handling a letter" by MarcelWagner (https://freesound.org/s/632116/), CC0.
+  - "Early Morning birds from a window" by LizzBitzz (https://freesound.org/s/766128/), CC0.
+  - "Rubbing Hands together" by MTJohnson (https://freesound.org/s/444428/), CC0.
+  - "Sit Down on Sofa Bed" by Breezy2000uk (https://freesound.org/s/608368/), CC0.
+  - "Paper Burn" by Soonus (https://freesound.org/s/528662/), CC0.
