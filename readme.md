@@ -131,6 +131,7 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
   - "tea poured in cup" by growlerr (https://freesound.org/s/333050/), CC0.
   - "Handling a letter" by MarcelWagner (https://freesound.org/s/632116/), CC0.
   - "Early Morning birds from a window" by LizzBitzz (https://freesound.org/s/766128/), CC0.
+  - "Rubbing Hands together" by MTJohnson (https://freesound.org/s/444428/), CC0.
   - "Sit Down on Sofa Bed" by Breezy2000uk (https://freesound.org/s/608368/), CC0.
   - "Paper Burn" by Soonus (https://freesound.org/s/528662/), CC0.
   - A single finger tap on wood, from Freesound sound 678902 by K_AOS (https://freesound.org/s/678902/), CC0.
