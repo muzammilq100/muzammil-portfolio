@@ -122,7 +122,6 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
 
 - Her hands: a photo-scanned female hand (royalty-free), rigged, mirrored for the left hand and given a longer forearm, in `static/rooms/hardest-gift/models*/hands.glb`.
 - Sounds (Freesound, trimmed and compressed, in `static/rooms/hardest-gift/snd/`):
-  - "paper crumpling up" by xtrgamr (https://freesound.org/s/257775/), CC BY 4.0.
   - "fire crackling" by daenerys (https://freesound.org/s/260713/), CC BY 4.0.
   - "bird cage sounds" by 15050_francois (https://freesound.org/s/325712/), CC BY-NC 3.0 (no commercial use).
   - "female sobbing" by idalize (https://freesound.org/s/408211/), CC BY-NC 4.0 (no commercial use); only its first seconds.
@@ -132,6 +131,6 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
   - "tea poured in cup" by growlerr (https://freesound.org/s/333050/), CC0.
   - "Handling a letter" by MarcelWagner (https://freesound.org/s/632116/), CC0.
   - "Early Morning birds from a window" by LizzBitzz (https://freesound.org/s/766128/), CC0.
-  - "Rubbing Hands together" by MTJohnson (https://freesound.org/s/444428/), CC0.
   - "Sit Down on Sofa Bed" by Breezy2000uk (https://freesound.org/s/608368/), CC0.
   - "Paper Burn" by Soonus (https://freesound.org/s/528662/), CC0.
+  - A single finger tap on wood, from Freesound sound 678902 by K_AOS (https://freesound.org/s/678902/), CC0.
