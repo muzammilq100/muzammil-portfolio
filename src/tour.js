@@ -1584,6 +1584,9 @@ module.exports = function createTour(opts) {
 			// Conservatory of Unsaid Things (conservatory.js)
 			const cb = require('./conservatory').button(p);
 			if (cb) { row.appendChild(cb); row.hidden = false; }
+			// "The Guardians I Built to Defend": the dark walk (darkwalk.js)
+			const db = require('./darkwalk').button(p);
+			if (db) { row.appendChild(db); row.hidden = false; }
 			// (letters grouped by word, so a line never breaks inside a word)
 			let n = 0;
 			title.innerHTML = t.split(' ').map((word) =>

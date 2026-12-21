@@ -197,6 +197,9 @@ const drawStairHall = stairhallMod(regl);
 // the Conservatory of Unsaid Things (studio.js), behind "Love me like I am
 // Already Dead": fetched only when a visitor is let in (conservatory.js)
 const conservatory = require('./conservatory');
+// "The Guardians I Built to Defend": the dark walk (darkwalk.js)
+const darkwalk = require('./darkwalk');
+if (darkwalk.PREVIEW) setTimeout(() => darkwalk.open(), 400);
 // WARMING THE SHADERS. The first time a room is drawn the graphics chip has
 // to learn its shaders, which can stop the screen for a second or more. So
 // each room is drawn once beforehand into a tiny picture nobody sees (one a
@@ -775,6 +778,8 @@ function openStory(painting) {
 	storyVisit.innerHTML = painting.isAbout ? '' : visit.button(painting);
 	// (and under "A Private Eulogy", the way into its room: conservatory.js)
 	if (!painting.isAbout && painting.paintingPosition) { const rb = conservatory.button(painting); if (rb && painting.slug !== conservatory.SLUG) { rb.addEventListener('click', () => closeStoryPanel()); storyVisit.appendChild(rb); } }
+	// (and under "The Guardians I Built to Defend", the dark walk: darkwalk.js)
+	if (!painting.isAbout) { const db = darkwalk.button(painting); if (db) { db.addEventListener('click', () => closeStoryPanel()); storyVisit.appendChild(db); } }
 	storyVisit.hidden = !storyVisit.innerHTML;
 	if (!storyVisit.hidden) visit.warm(painting);
 
