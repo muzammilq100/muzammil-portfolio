@@ -136,3 +136,8 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
   - "Paper Burn" by Soonus (https://freesound.org/s/528662/), CC0.
 - The days going by in the window: "Time Lapse Video From Night to Sunrise" by Postcard Pictures on Pexels (https://www.pexels.com/video/time-lapse-video-from-night-to-sunrise-6098037/), free under the Pexels licence; sped up, darkened at night and played forwards and backwards, in `static/rooms/hardest-gift/vid/`.
   - A single finger tap on wood, from Freesound sound 678902 by K_AOS (https://freesound.org/s/678902/), CC0.
+  - "Old window open & close" by xkeril (https://freesound.org/s/757653/), CC0.
+  - "bird wings flapping.wav" by 21100495 (https://freesound.org/s/655322/), CC0.
+  - "Wind across open window" by richwise (https://freesound.org/s/866682/), CC0.
+  - "Quill pen writing on hard paper various speed.wav" by marcoman89 (https://freesound.org/s/194905/), CC0.
+- The feathers in the drawer and the robin's feather: two Sketchfab models supplied by Muzammil ("3 great feathers pack" and "bird feathers atlas"), merged and with their textures shrunk, in `static/rooms/hardest-gift/models*/feathers.glb`.
