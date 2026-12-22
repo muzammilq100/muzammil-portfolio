@@ -120,7 +120,7 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
 
 ## The Hardest Gift room: hands and sound credits
 
-- Her hands: a photo-scanned female hand (royalty-free), rigged, mirrored for the left hand and given a longer forearm, in `static/rooms/hardest-gift/models*/hands.glb`.
+- Her hands: a photo-scanned female hand (royalty-free), rigged, mirrored for the left hand and given a longer forearm, in `static/rooms/hardest-gift/models*/hands.glb`. Her saffron sleeve is made in the code.
 - Sounds (Freesound, trimmed and compressed, in `static/rooms/hardest-gift/snd/`):
   - "fire crackling" by daenerys (https://freesound.org/s/260713/), CC BY 4.0.
   - "bird cage sounds" by 15050_francois (https://freesound.org/s/325712/), CC BY-NC 3.0 (no commercial use).
@@ -139,4 +139,8 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
   - "bird wings flapping.wav" by 21100495 (https://freesound.org/s/655322/), CC0.
   - "Wind across open window" by richwise (https://freesound.org/s/866682/), CC0.
   - "Quill pen writing on hard paper various speed.wav" by marcoman89 (https://freesound.org/s/194905/), CC0.
+  - Knuckles on wood: Freesound sound 383761, "Knocking / knock on a door", supplied by Muzammil; cut into single knocks (`knock1-4.wav`).
+  - The song on the gramophone: "Kabhi Hum Khoobsurat Thay", Nayyara Noor, supplied by Muzammil; from 2:57 (`song.mp3`). A commercial recording: its rights belong to their owners.
+  - The robin's calls and the crackle of the record are made in the code (`src/hardest-gift/sound.js`).
+- The carved low table, the cushioned stool and the gramophone: models supplied by Muzammil (originals prepared in `source/hardest-gift/furniture/`; makers' names and licences to be added).
 - The feathers in the drawer and the robin's feather: two Sketchfab models supplied by Muzammil ("3 great feathers pack" and "bird feathers atlas"), merged and with their textures shrunk, in `static/rooms/hardest-gift/models*/feathers.glb`.

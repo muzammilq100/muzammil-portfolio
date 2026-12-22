@@ -54,7 +54,20 @@ const ROOM = {
 // the red room (src/redroom.js and its look-round), likewise a file of its
 // own, redroom.js, fetched only on ?redroom
 const RED = { ...ROOM, entryPoints: [path.join(ROOT, 'src/redroom-room.js')], outfile: path.join(DIST, 'redroom.js') };
+// her room, behind "The Hardest Gift I Gave" (src/hardest-gift/): a page of its own
+// in static/rooms/hardest-gift/, drawn with three.js
+const GIFT = {
+	entryPoints: [path.join(ROOT, 'src/hardest-gift/room.js')],
+	bundle: true,
+	minify: true,
+	format: 'esm',
+	target: 'es2022',
+	outfile: path.join(DIST, 'rooms/hardest-gift/room.js'),
+	legalComments: 'none',
+	logLevel: 'warning'
+};
 async function buildRoom(opts) {
+	await esbuild.build({ ...GIFT, ...(opts || {}) });
 	await esbuild.build({ ...ROOM, ...(opts || {}) });
 	await esbuild.build({ ...RED, ...(opts || {}) });
 	const v = crypto.createHash('sha1').update(fs.readFileSync(ROOM.outfile)).digest('hex').slice(0, 10);
@@ -109,7 +122,7 @@ async function main() {
 		await esbuild.build({ ...BUNDLE, define });
 		writeHtml();
 		const kb = (f) => (fs.statSync(path.join(DIST, f)).size / 1024).toFixed(0) + ' KB';
-		console.log('Built dist/ (app.js ' + kb('app.js') + ', conservatory.js ' + kb('conservatory.js') + ')');
+		console.log('Built dist/ (app.js ' + kb('app.js') + ', conservatory.js ' + kb('conservatory.js') + ', her room ' + kb('rooms/hardest-gift/room.js') + ')');
 		return;
 	}
 
