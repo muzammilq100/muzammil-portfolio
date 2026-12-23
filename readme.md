@@ -120,7 +120,7 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
 
 ## Her room ("The Hardest Gift I Gave")
 
-A page of its own (`rooms/hardest-gift/`, from `src/hardest-gift/`), entered from the painting's story. Going in and coming home are a blink (`src/blink.js`): the eyes close on one page and open on the next once its picture is ready. Coming home, the visitor is before the painting again; if the browser kept the gallery in memory it is there at once.
+A page of its own (`rooms/hardest-gift/`, from `src/hardest-gift/`), entered from the painting's story. While it loads there is only the title on black, its "I" the black feather of the story filling with light (`index.html`, `fillFeather` in room.js; pictures in `ui/`, letters in Marcellus). Going in and coming home are a blink (`src/blink.js`): the eyes close on one page and open on the next once its picture is ready. Coming home, the visitor is before the painting again; if the browser kept the gallery in memory it is there at once.
 
 ## The Hardest Gift room: hands and sound credits
 

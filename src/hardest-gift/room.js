@@ -3073,17 +3073,17 @@ function filmUi() {
   if (film.ui) return film.ui;
   let el = (tag, css, txt) => { let m = document.createElement(tag); m.style.cssText = css; txt && (m.textContent = txt); return m; };
   let pad = el("div", "position:fixed;inset:0;z-index:5;touch-action:none"), layer = el("div", 'position:fixed;inset:0;z-index:6;pointer-events:none;font-family:Georgia,"Times New Roman",serif;color:#e6d6b0'), lid = up => el("div", `position:absolute;left:-15%;right:-15%;height:58%;${up ? "top:-4%" : "bottom:-4%"};background:#020101;transform:translateY(${up ? -112 : 112}%);border-radius:${up ? "0 0 50% 50% / 0 0 42% 42%" : "50% 50% 0 0 / 42% 42% 0 0"};box-shadow:0 0 60px 40px #020101;will-change:transform`);
-  let lidT = lid(!0), lidB = lid(!1), veil = el("div", "position:absolute;inset:0;background:#000"), title = el("div", "position:absolute;left:7%;right:7%;top:38%;text-align:center;font-size:clamp(24px,6.6vw,44px);letter-spacing:.06em;line-height:1.25;text-shadow:0 2px 20px #000", "The Hardest Gift I Gave"), sub = el("div", "position:absolute;left:8%;right:8%;top:calc(38% + clamp(48px,11vw,80px));text-align:center;font-style:italic;font-size:clamp(14px,3.6vw,18px);letter-spacing:.16em"), hint = el("div", "position:absolute;left:0;right:0;bottom:calc(7% + env(safe-area-inset-bottom));text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;opacity:0;text-shadow:0 1px 10px #000"), bar = el("div", "position:absolute;left:0;top:0;height:2px;width:100%;transform-origin:0 0;transform:scaleX(0);background:rgba(230,214,176,.5)");
+  let lidT = lid(!0), lidB = lid(!1), veil = el("div", "position:absolute;inset:0;background:#000"), title = document.getElementById("title"), feather = title.querySelector("i"), hint = el("div", "position:absolute;left:0;right:0;bottom:calc(7% + env(safe-area-inset-bottom));text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;opacity:0;text-shadow:0 1px 10px #000"), bar = el("div", "position:absolute;left:0;top:0;height:2px;width:100%;transform-origin:0 0;transform:scaleX(0);background:rgba(230,214,176,.5)");
   hint.innerHTML = `<span>${PHONE ? "Swipe up" : "Scroll"}</span><div style="margin:10px auto 0;width:1px;height:28px;background:linear-gradient(#e6d6b0,transparent)"></div>`;
   // the ending: the last shot stays; its name comes up over it like breath on glass, and under it the way back
-  // Cormorant Garamond: a light, old book face, as on the letters of her time; the colour of the feathers' own quills, champagne into old gold
-  let face = "font-family:Cormorant,Garamond,Georgia,serif;font-weight:400;text-transform:uppercase;", gold = "background:linear-gradient(180deg,#f8ebcd 8%,#e2c590 58%,#bd9459 96%);-webkit-background-clip:text;background-clip:text;color:transparent;";
-  let end = el("div", `position:absolute;inset:0;visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:${PHONE ? "17vh" : "23.5vh"};text-align:center;box-sizing:border-box`), dusk = el("div", "display:none"), barT = el("div", "position:absolute;left:0;right:0;top:0;height:50vh;background:#000;transform:translateY(-101%)"), barB = el("div", "position:absolute;left:0;right:0;bottom:0;height:50vh;background:#000;transform:translateY(101%)"), name = el("div", `position:relative;${face}line-height:1.28;filter:drop-shadow(0 2px 14px rgba(0,0,0,.55))`), go = el("a", `position:relative;margin-top:clamp(22px,4.6vh,46px);${face}font-size:clamp(13px,1.5vh + .3vw,17px);letter-spacing:.26em;text-indent:.26em;color:#ecd9b2;text-decoration:none;padding:14px 26px;border:1px solid rgba(226,197,144,.38);background:rgba(16,9,5,.30);opacity:0;transition:background .5s,border-color .5s`, "Back to the gallery"); go.href = "../../";
+  // Marcellus, every word the same size, in the ivory of the white feathers; as on the first screen (index.html)
+  let face = "font-family:Marcellus,Georgia,serif;font-weight:400;", gold = "background:linear-gradient(180deg,#fffaf0 12%,#ecd9b4 92%);-webkit-background-clip:text;background-clip:text;color:transparent;";
+  let end = el("div", `position:absolute;inset:0;visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:${innerWidth > innerHeight ? "21vh" : "10.4vh"};text-align:center;box-sizing:border-box`), dusk = el("div", "display:none"), barT = el("div", "position:absolute;left:0;right:0;top:0;height:50vh;background:#000;transform:translateY(-101%)"), barB = el("div", "position:absolute;left:0;right:0;bottom:0;height:50vh;background:#000;transform:translateY(101%)"), name = el("div", `position:relative;${face}line-height:1.12;filter:drop-shadow(0 2px 14px rgba(0,0,0,.55))`), go = el("a", `position:relative;margin-top:clamp(12px,2.5vh,28px);${face}font-size:clamp(16px,1.6vh + .3vw,20px);letter-spacing:.02em;color:#fffaf0;text-decoration:none;padding:10px 24px;line-height:1.4;border:1px solid rgba(226,197,144,.38);background:rgba(16,9,5,.30);opacity:0;transition:background .5s,border-color .5s`, "Back to the gallery"); go.href = "../../";
   go.onmouseenter = () => { go.style.background = "rgba(226,197,144,.14)", go.style.borderColor = "rgba(226,197,144,.75)"; }, go.onmouseleave = () => { go.style.background = "rgba(16,9,5,.30)", go.style.borderColor = "rgba(226,197,144,.38)"; };
   // one line where there is room for it, three on a phone
-  let wide = innerWidth > innerHeight, lines = (wide ? [["The Hardest Gift I Gave", "font-size:clamp(22px,min(3.7vw,7.4vh),76px);letter-spacing:.2em;text-indent:.2em"]] : [["The", "font-size:clamp(15px,4.6vw,30px);letter-spacing:.46em;text-indent:.46em"], ["Hardest Gift", "font-size:clamp(27px,9vw,66px);letter-spacing:.13em;text-indent:.13em"], ["I Gave", "font-size:clamp(19px,5.8vw,42px);letter-spacing:.34em;text-indent:.34em"]]).map(([t, c]) => { let d = el("div", c + ";white-space:nowrap;will-change:transform,opacity,filter;padding:.04em .1em;" + gold, t); name.appendChild(d); return d; });
+  let wide = innerWidth > innerHeight, size = wide ? "font-size:clamp(24px,min(5.2vw,10vh),104px)" : "font-size:min(12.6vw,6.2vh)", lines = (wide ? ["The Hardest Gift I Gave"] : ["The", "Hardest Gift", "I Gave"]).map(t => [t, size]).map(([t, c]) => { let d = el("div", c + ";white-space:nowrap;will-change:transform,opacity,filter;padding:.04em .1em;" + gold, t); name.appendChild(d); return d; });
   end.append(dusk, name, go);
-  layer.append(lidT, lidB, veil, barT, barB, end, title, sub, hint, bar);
+  layer.append(lidT, lidB, veil, barT, barB, end, hint, bar);
   let link = el("a", "position:fixed;z-index:7;top:calc(8px + env(safe-area-inset-top));left:8px;color:#e6d6b0;font:14px Georgia,serif;letter-spacing:.08em;text-decoration:none;padding:12px 12px;opacity:.7;text-shadow:0 1px 8px #000", "\u2190 Gallery"); link.href = "../../";
   let tools = el("div", "position:fixed;z-index:7;top:calc(8px + env(safe-area-inset-top));right:8px;display:flex;align-items:center;color:#e6d6b0;opacity:.75"), tool = (t, label, f) => { let b = el("button", "background:none;border:0;color:inherit;font:14px Georgia,serif;letter-spacing:.06em;min-width:44px;height:44px;cursor:pointer;text-shadow:0 1px 8px #000", t); b.setAttribute("aria-label", label), b.title = label, b.onclick = e => { e.stopPropagation(), f(b); }, tools.appendChild(b); return b; };
   // the letter in plain type, for whoever finds handwriting hard to read
@@ -3102,7 +3102,15 @@ function filmUi() {
   pad.addEventListener("click", () => teaWaits() ? tip(.36) : go1(1));
   addEventListener("keydown", m => { if (reading()) return m.key === "Escape" && close.onclick(); let f = ["ArrowDown", "PageDown", " ", "ArrowRight"].includes(m.key), b = ["ArrowUp", "PageUp", "ArrowLeft"].includes(m.key); if (!f && !b || m.target.tagName === "BUTTON" && m.key === " ") return; m.preventDefault(), teaWaits() && f ? tip(.36) : go1(f ? 1 : -1); });
   for (let t of ["pointerdown", "keydown", "touchend"]) addEventListener(t, sound.unlock, { passive: !0 });
-  return film.ui = { layer, dusk, lines, go, barT, barB, link, tools, veil, title, sub, hint, bar, lidT, lidB, end, read };
+  return film.ui = { layer, dusk, lines, go, barT, barB, link, tools, veil, title, feather, hint, bar, lidT, lidB, end, read };
+}
+/** the loading: her feather fills with light from the quill to the tip. It never stands still: while the last
+    things are made ready (no file tells of those) it still creeps on, and it is full before the eyes open */
+function fillFeather(e, dt) {
+  let f = film.fill || 0; if (f >= 1) return;
+  let files = (film.pct || 0) / 100, to = film.warm ? 1.02 : .05 + .80 * files; files > .98 && !film.warm && (film.creep = (film.creep || 0) + (1 - (film.creep || 0)) * Math.min(1, dt * .22), to += .11 * film.creep);
+  film.fill = Math.min(1, f + Math.max(0, to - f) * Math.min(1, dt * (film.warm ? 9 : 3.2))); film.fill > .985 && (film.fill = 1);
+  e.feather.style.setProperty("--f", (film.fill * 88 + 11).toFixed(1) + "%"), film.fill >= 1 && (e.feather.style.setProperty("--f", "120%"), e.title.setAttribute("aria-label", "The Hardest Gift I Gave"));
 }
 function filmTick(i) {
   if (!film.on) return;
@@ -3125,7 +3133,7 @@ function filmTick(i) {
     e.lines.forEach((m, k) => { let q = ss(W, 32 + k * 1.1, 35.6 + k * 1.1); m.style.opacity = (q * .94).toFixed(3), m.style.filter = q > .995 ? "none" : `blur(${((1 - q) * 9).toFixed(2)}px)`, m.style.transform = `scale(${(1.10 - .10 * q).toFixed(4)})`; });
     let b = ss(W, 38, 40.5); e.go.style.opacity = b.toFixed(3), e.go.style.pointerEvents = b > .5 ? "auto" : "none", e.link.style.opacity = e.tools.style.opacity = (.7 * (1 - on)).toFixed(3), e.link.style.pointerEvents = e.tools.style.pointerEvents = on > .5 ? "none" : "";
   }
-  e.title.style.opacity = u.toFixed(3), e.sub.textContent = film.warm ? "" : "Loading the room\u2026 " + Math.round(film.pct || 0) + "%", e.sub.style.opacity = film.warm ? 0 : .8;
+  e.title.style.opacity = u.toFixed(3), fillFeather(e, s), e.tools.style.visibility = film.warm ? "" : "hidden";
   let last = r > film.starts[beats.length - 1] + 25.8; e.hint.style.opacity = film.warm && !last ? (Math.max(u > .97 ? 1 : 0, pour.active ? .95 : 0, smooth(film.idle, 3.2, 5) * .6) * (.62 + .25 * Math.sin(i * 2.2))).toFixed(3) : 0, e.bar.style.transform = `scaleX(${(r / film.total).toFixed(4)})`, e.read.style.display = o.letter ? "" : "none", o.letter || film.text.style.display === "none" || (film.text.style.display = "none");
 }
 window.__film = { ui: () => film.ui, state: film, step, skip, seek: i => { film.target = i, film.G = i; } };
@@ -3161,5 +3169,7 @@ addEventListener("pageshow", i => { i.persisted && location.reload(); });
 var povReady = loadPov();
 filmUi(), film.on = window.__furn = !0, renderer.setAnimationLoop(() => (clock.update(), frame(clock.getElapsed())));
 (async () => {
-  await povReady, await enterBeat(0), pov.local = 0, await settle(scene), film.warm = !0, await frameGap(), await frameGap(), blink.open(), fillIn();
+  await povReady, await enterBeat(0), pov.local = 0, await settle(scene), film.warm = !0, await frameGap(), await frameGap();
+  for (let t = performance.now(); film.fill < 1 && performance.now() - t < 1400;) await frameGap();   // (the feather fills, then the eyes open)
+  blink.open(), fillIn();
 })();

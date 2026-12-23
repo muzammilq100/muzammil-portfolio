@@ -79,7 +79,7 @@ function shut(z) {
 	eyes.box.style.visibility = 'visible';
 }
 function close() {
-	make(2147483000);
+	make(2147483000).box.style.zIndex = 2147483000;   // (over everything, also where the page began with its eyes shut behind its title)
 	return play([[0, 1, 'cubic-bezier(.5,0,.75,.6)'], [1, 0]], 420);
 }
 function open() {
