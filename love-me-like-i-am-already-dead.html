@@ -1,28 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-door="love-me-like-i-am-already-dead">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Muzammil · Oil Paintings · A Virtual Gallery</title>
-    <meta name="description" content="Oil paintings by Muzammil, hung in a Renaissance-inspired virtual gallery. Every painting here is a distance I could not cross.">
+    <title>Love me like I am Already Dead · Muzammil</title>
+    <meta name="description" content="Love me like I am Already Dead, an oil painting by Muzammil, and the room behind it. The Conservatory of Unsaid Things.">
     <meta name="author" content="Muzammil">
     <meta name="theme-color" content="#14100c">
-    <link rel="canonical" href="https://hardest-gift-room.muzammil-gallery.pages.dev/">
-
-    <!-- how the link looks when shared (WhatsApp, Instagram, LinkedIn, X...) -->
+    <link rel="canonical" href="https://muzammil-gallery.pages.dev/love-me-like-i-am-already-dead">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Muzammil · Virtual Gallery">
-    <meta property="og:title" content="Muzammil · Oil Paintings">
-    <meta property="og:description" content="Every painting here is a distance I could not cross. Walk through the gallery.">
-    <meta property="og:url" content="https://hardest-gift-room.muzammil-gallery.pages.dev/">
-    <meta property="og:image" content="https://hardest-gift-room.muzammil-gallery.pages.dev/og.jpg?v=2">
+    <meta property="og:title" content="Love me like I am Already Dead">
+    <meta property="og:description" content="The Conservatory of Unsaid Things. An oil painting by Muzammil, and the room behind it.">
+    <meta property="og:url" content="https://muzammil-gallery.pages.dev/love-me-like-i-am-already-dead">
+    <meta property="og:image" content="https://muzammil-gallery.pages.dev/og/love-me-like-i-am-already-dead.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="A sunlit Renaissance gallery corridor with oil paintings on the walls">
+    <meta property="og:image:alt" content="Love me like I am Already Dead, an oil painting by Muzammil">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Muzammil · Oil Paintings">
-    <meta name="twitter:description" content="Every painting here is a distance I could not cross.">
-    <meta name="twitter:image" content="https://hardest-gift-room.muzammil-gallery.pages.dev/og.jpg?v=2">
+    <meta name="twitter:title" content="Love me like I am Already Dead">
+    <meta name="twitter:description" content="The Conservatory of Unsaid Things.">
+    <meta name="twitter:image" content="https://muzammil-gallery.pages.dev/og/love-me-like-i-am-already-dead.jpg">
 
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -60,10 +58,29 @@
       /* back from a painting's own room by a blink: the eyes are still shut */
       .returning, .returning body, .returning #loader { background: #020101; }
       .returning #loader > * { visibility: hidden; }
+    
+      /* a room's own address: a dark door with the painting's name (src/doors.js) */
+      #door { position: fixed; inset: 0; z-index: 1001; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
+        background: #020101; color: #f6ead0; text-align: center; font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; transition: opacity 1.1s ease; }
+      #door.open { opacity: 0; pointer-events: none; }
+      #door span { font: 500 11px/1.4 Georgia, serif; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: #e9cf9a; opacity: .8; }
+      #door h1 { margin: 20px 0 34px; max-width: 14em; font-weight: 500; font-size: clamp(36px, 5.4vw, 76px); line-height: 1.12; text-wrap: balance; }
+      #door button { position: relative; min-width: 168px; height: 50px; padding: 0 30px; border: 1px solid rgba(233, 207, 154, .5); border-radius: 26px; background: rgba(120, 20, 34, .22); color: #f6ead0; cursor: pointer;
+        font: 500 21px/1 'Cormorant Garamond', Georgia, serif; letter-spacing: .04em; transition: border-color .8s, background .5s; }
+      #door button:disabled { border-color: transparent; background: none; cursor: default; }
+      #door button:not(:disabled):hover { background: rgba(150, 26, 44, .45); }
+      #door button:focus-visible { outline: 2px solid #e9cf9a; outline-offset: 4px; }
+      #door b { font-weight: 500; opacity: 0; transition: opacity .9s; }
+      #door.ready b { opacity: 1; }
+      #door i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3px; border-radius: 50%; background: #e9cf9a; box-shadow: 0 0 14px 4px rgba(233, 190, 120, .5); animation: door 2.2s ease-in-out infinite; transition: opacity .5s; }
+      #door.ready i { opacity: 0; animation: none; }
+      @keyframes door { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+      .returning #door { display: none; }
     </style>
     <script>try { if (sessionStorage.getItem('blink') === 'home-again') document.documentElement.classList.add('returning'); } catch (e) { /* the entrance, then */ }</script>
   </head>
   <body>
+    <div id="door"><span>An oil painting by Muzammil</span><h1>Love me like I am Already Dead</h1><button type="button" disabled><b>Step in</b><i aria-hidden="true"></i></button></div>
     <div id="loader" role="status" aria-live="polite">
       <span class="loader-kicker">A virtual gallery</span>
       <div class="loader-name" role="img" aria-label="مزمل"></div>
