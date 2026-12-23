@@ -352,9 +352,9 @@ const blink = require('./blink');
 const GIFT_SLUG = 'the-hardest-gift-i-gave';
 const FEATHER_SVG = '<svg aria-hidden="true" width="16" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C12 4 6 9 5 19"/><path d="M20 4c0 7-5 12-12 13"/><path d="M5 19l-2 2"/></svg>';
 function giftButton(p) {
-	const b = el('button', 'cons-btn', FEATHER_SVG + '<span>Step into her room</span>');
+	const b = el('button', 'cons-btn', FEATHER_SVG + '<span>Borrow her eyes for a while</span>');
 	b.type = 'button';
-	b.setAttribute('aria-label', 'Step into her room: the room of The Hardest Gift I Gave');
+	b.setAttribute('aria-label', 'Borrow her eyes for a while: go into the room of The Hardest Gift I Gave');
 	b.addEventListener('pointerdown', (e) => e.stopPropagation());
 	b.addEventListener('click', (e) => {
 		e.stopPropagation();

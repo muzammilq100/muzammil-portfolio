@@ -1545,7 +1545,7 @@ module.exports = function createTour(opts) {
 
 	// 2: the skylight
 	const sky = el('div', 'tour-card tour-sky', `
-		<span class="tour-line tour-sub">Every painting here waits for the light.</span>`);
+		<span class="tour-line tour-sub">Follow the leaf.<br>It knows where the light goes to grieve.</span>`);
 	stagger(sky, 0.6, 0.3);
 
 	// 3: the masterpiece
