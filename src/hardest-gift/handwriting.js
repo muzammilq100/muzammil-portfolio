@@ -87,7 +87,7 @@ function uT(i, e, t) {
             gl: X
           })
         }
-        let k = V.map(() => .17 + m() * .07),
+        let k = V.map((z, q) => .17 + m() * .07 + ((t.kern || {})[z.ch + (V[q + 1] ? V[q + 1].ch : "")] || 0)),
           W = V.reduce((le, re, X) => le + re.gl.g.w * re.gl.sc + k[X], 0);
         w > 0 && w + W > P && (w = 0, R++, y += s.line, E = (m() - .5) * .02), V.forEach((le, re) => {
           let X = le.gl.g,

@@ -143,6 +143,7 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
   - The song on the gramophone: "Kabhi Hum Khoobsurat Thay", Nayyara Noor, supplied by Muzammil; `song.mp3` begins at 0:50 of the recording and is kept as one channel. A commercial recording: its rights belong to their owners.
   - The robin's calls and the crackle of the record are made in the code (`src/hardest-gift/sound.js`).
 - The carved low table, the cushioned stool and the gramophone: models supplied by Muzammil (originals prepared in `source/hardest-gift/furniture/`; makers' names and licences to be added).
-- The feathers in the drawer, the robin's black feather and her face at the window are pictures made for this room in Blender (`scripts/hardest-gift/feathers.py`, `scripts/hardest-gift/face/`); the face starts from the model of her that is also seen through the window.
-- The title at the end is set in Cinzel by Natanael Gama (SIL Open Font License 1.1, `static/rooms/hardest-gift/fonts/OFL.txt`).
+- The feathers in the drawer and the robin's black feather are Muzammil's two Sketchfab models ("3 great feathers pack" and "bird feathers atlas"): their outlines, markings and colours, drawn again strand by strand at a higher resolution, recoloured in places and laid in a drawer in Blender (`scripts/hardest-gift/last-shot/`). The wood is Poly Haven's `brown_planks_09` (CC0).
+- Her face at the window is a picture made for this room in Blender from the model of her that is also seen through the window (`scripts/hardest-gift/face/`).
+- The title at the end is set in Cormorant Garamond by Christian Thalmann and the Cormorant Project Authors (SIL Open Font License 1.1, `static/rooms/hardest-gift/fonts/OFL.txt`).
 - The fall of the letter into the fire is a cloth simulation of the sheet (`scripts/hardest-gift/letter-fall.c`), and the ivy and dry vines on the wall are grown in the code (`src/hardest-gift/vines.js`).

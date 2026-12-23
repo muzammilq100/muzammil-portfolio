@@ -1,4 +1,4 @@
-import { LinearFilter, Float32BufferAttribute, HemisphereLight, Frustum, Sphere, MathUtils, Group, Vector3, Quaternion, Euler, Matrix4, WebGLRenderer, PCFShadowMap, ACESFilmicToneMapping, Scene, Color, FogExp2, PerspectiveCamera, TextureLoader, Texture, RepeatWrapping, SRGBColorSpace, MeshStandardMaterial, Mesh, PlaneGeometry, CatmullRomCurve3, TubeGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, Shape, Path, BoxGeometry, ShaderMaterial, Vector4, DoubleSide, SpotLight, CircleGeometry, AdditiveBlending, BufferGeometry, BufferAttribute, Points, PointLight, CanvasTexture, SpriteMaterial, Sprite, MeshBasicMaterial, Box3, AnimationMixer, Vector2, FrontSide, NoColorSpace, Raycaster, DirectionalLight, Matrix3, ShapeGeometry, BackSide, IcosahedronGeometry, CubicBezierCurve3, MeshPhysicalMaterial, Timer, DefaultLoadingManager } from "three";
+import { LinearFilter, Float32BufferAttribute, HemisphereLight, Frustum, Sphere, MathUtils, Group, Vector3, Quaternion, Euler, Matrix4, WebGLRenderer, PCFShadowMap, ACESFilmicToneMapping, Scene, Color, FogExp2, PerspectiveCamera, TextureLoader, Texture, RepeatWrapping, SRGBColorSpace, MeshStandardMaterial, Mesh, PlaneGeometry, CatmullRomCurve3, TubeGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, Shape, Path, BoxGeometry, ShaderMaterial, Vector4, DoubleSide, SpotLight, CircleGeometry, AdditiveBlending, BufferGeometry, BufferAttribute, Points, PointLight, CanvasTexture, SpriteMaterial, Sprite, MeshBasicMaterial, Box3, AnimationMixer, Vector2, FrontSide, NoColorSpace, Raycaster, DirectionalLight, Matrix3, ShapeGeometry, BackSide, IcosahedronGeometry, CubicBezierCurve3, MeshPhysicalMaterial, Timer, Camera, MeshLambertMaterial, DefaultLoadingManager } from "three";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { handwrite } from "./handwriting.js";
 import { LETTER } from "./letter.js";
@@ -327,10 +327,13 @@ var grade = new ShaderPass({
     },
     uAsp: {
       value: 1.6
+    },
+    uEase: {
+      value: 0
     }
   },
   vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig, uWet, uSorrow, uAsp, uBlur; uniform vec4 uFocus; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig, uWet, uSorrow, uAsp, uBlur, uEase; uniform vec4 uFocus; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
@@ -348,7 +351,7 @@ var grade = new ShaderPass({
         if (m > 0.01) { vec3 s = c * 0.16; float e = 0.0075 * m;
           for (int i = 0; i < 7; i++) { float a = float(i) * 0.8976 + 0.3; s += texture2D(tDiffuse, vUv + vec2(cos(a) / uAsp, sin(a)) * e).rgb * 0.12; }
           c = mix(c, s, min(1.0, m)); } }
-      float l = dot(c, vec3(0.299,0.587,0.114));
+      float l = dot(c, vec3(0.299,0.587,0.114)); vec3 plain = c;
       c = mix(vec3(l), c, 0.92);                                   // rich but not loud
       c = pow(max(c, 0.0), vec3(1.14));                             // deeper shadows, more contrast
       c += vec3(-0.010, 0.006, 0.016) * (1.0 - smoothstep(0.0, 0.25, l));  // teal in the shadows
@@ -356,7 +359,7 @@ var grade = new ShaderPass({
       if (uSorrow > 0.002) {          // sorrow: most of the colour drained to a cool grey, the blacks lifted a little; still in colour
         float ls = dot(c, vec3(0.299,0.587,0.114)); vec3 g = mix(vec3(ls), c, 0.6) * vec3(0.95, 0.98, 1.03);
         g = g * 0.82 + vec3(0.012, 0.014, 0.018); c = mix(c, g, uSorrow); }
-      vec2 d = vUv - 0.5; c *= 1.0 - uVig * dot(d*vec2(0.9,1.1), d*vec2(0.9,1.1));
+      vec2 d = vUv - 0.5; c *= 1.0 - uVig * dot(d*vec2(0.9,1.1), d*vec2(0.9,1.1)); c = mix(c, plain * (1.0 - 0.6 * dot(d, d)), uEase);
       gl_FragColor = vec4(c, 1.0);
     }`
 });
@@ -1803,14 +1806,14 @@ var ending = {
 };
 /** the pictures of the last scenes: the robin's black feather, and the drawer (scripts/hardest-gift/feathers.py) */
 function loadFeathers() {
-  return ending.fp || (ending.fp = (async () => { let t = n => picture(`./tex${SMALL}/${n}.ktx2`), [plume, drawer, hero, flow] = await Promise.all([t("plume"), t("drawer"), t("drawer_hero"), picture(`./tex${SMALL}/drawer_flow.ktx2`, !1, !0)]); for (let x of [plume, drawer, hero, flow]) film.warm && await quiet(1500), renderer.initTexture(x), await frameGap(); ending.pics = { drawer, hero, flow }, ending.plume = plume, ending.feathers = !0; })()), ending.fp;
+  return ending.fp || (ending.fp = (async () => { let t = n => picture(`./tex${SMALL}/${n}.ktx2`), d = n => picture(`./tex${SMALL}/${n}.ktx2`, !1, !0), [plume, drawer, hero, flow, last, lastFlow] = await Promise.all([t("plume"), t("drawer"), t("drawer_hero"), d("drawer_flow"), t("last"), d("last_flow")]); for (let x of [plume, drawer, hero, flow, last, lastFlow]) film.warm && await quiet(1500), renderer.initTexture(x), await frameGap(); ending.pics = { drawer, hero, flow, last, lastFlow }, ending.plume = plume, ending.feathers = !0; })()), ending.fp;
 }
 /** the robin's feather, length e: a softly bent sheet that carries its picture; its nib is at the origin, it points along y */
 function makeFeather(i, e) {
   if (!ending.plume) return null; let g = new PlaneGeometry(1, 1, 8, 30), P = g.attributes.position, U = g.attributes.uv;
-  for (let k = 0; k < P.count; k++) { let a = P.getX(k), y = P.getY(k) + .5; P.setXYZ(k, a * .2742 - .0225, y * 1.0968 - .0484, .030 * Math.sin(Math.PI * y) - 1.7 * (a * .274) ** 2 * Math.sin(Math.PI * Math.min(1, y * 1.1))), U.setXY(k, y, .5 + a); }
+  for (let k = 0; k < P.count; k++) { let a = P.getX(k), y = P.getY(k) + .5; P.setXYZ(k, a * .2742, y * 1.0968 - .0484, .030 * Math.sin(Math.PI * y) - 1.7 * (a * .274) ** 2 * Math.sin(Math.PI * Math.min(1, y * 1.1))), U.setXY(k, y, .5 + a); }
   g.computeVertexNormals();
-  let m = new MeshStandardMaterial({ map: ending.plume, transparent: !0, depthWrite: !1, side: DoubleSide, roughness: .62, emissiveMap: ending.plume, emissive: 5263440 });
+  let m = new MeshLambertMaterial({ map: ending.plume, transparent: !0, depthWrite: !1, side: DoubleSide, emissiveMap: ending.plume, emissive: 5263440 });
   m.onBeforeCompile = c => { c.uniforms.uT = grade.uniforms.uTime; c.fragmentShader = c.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uT;").replace("#include <map_fragment>", `// its loose edge stirs
       { vec2 q = vMapUv; float e = smoothstep(.16, .5, abs(q.y - .5)); q.x += e * .006 * sin(uT * 2.7 + q.x * 30.) ; q.y += e * .010 * sin(uT * 1.9 + q.x * 17.); vec4 t = texture2D(map, q); diffuseColor *= t; }`); };
   m.customProgramCacheKey = () => "plume"; let o = new Mesh(g, m); o.renderOrder = 6, o.scale.setScalar(e); return o;
@@ -1986,6 +1989,7 @@ function buildEnvelope2() {
     xh: 34,
     width: 0.15,
     seed: 5,
+    kern: { gh: -.30, er: .14 },
     lineHeight: 2.1,
     fixed: {
       mx: 230,
@@ -2798,7 +2802,7 @@ function birdScene(i, e) {
   // her palm under him, seen from just above it: its heel and her wrist, then her sleeve
   let n = 1 - calm, ph = Math.max(0, i - C.nuzzle[1] + .25) / 1.72 * Math.PI * 2, rub = Math.sin(ph) * n, at = B.clone().add(vec(.052, -.0186 - .0190 * n, -.004)), body = EYES.clone().add(vec(.10, -.34, -.17));
   if (i < C.fly + 1.6) hand("R", "palm", "flat", at.clone().add(vec(0, .0004 * Math.sin(i * 1.25) + .0016 * Math.max(0, Math.sin(ph)) * n, 0)), vec(-.80, .10, .55).normalize(), vec(.10, 1, .02).normalize(), 1, 1, .3, CUPPED(i), { bend: .7, fore: .23, shoulder: body, elbow: body });
-  let I = ending.palmF || (ending.feathers ? ending.palmF = makeFeather(zv, Cf) : null); if (I) { I.parent || scene.add(I), I.visible = i < C.fly + 1.6, I.scale.setScalar(Cf * GIFTSIZE), orientFeather(I, at.clone().add(vec(-.004, .0085, -.036)), vec(.12, .06, 1), vec(-1, .55, .1)); }
+  let I = ending.palmF || (ending.feathers ? ending.palmF = makeFeather(zv, Cf) : null); if (I) { I.parent || scene.add(I), I.visible = i < C.fly + 1.6, I.scale.set(Cf * GIFTSIZE * .50, Cf * GIFTSIZE, Cf * GIFTSIZE), orientFeather(I, at.clone().add(vec(-.002, .0110, -.010)), vec(.12, .02, 1), vec(-.45, 1, .1)); }
   pov.sorrow = .45 - .12 * smooth(i, C.fly, C.fly + 2), pov.blur = i < 1.6 ? .5 * (1 - smooth(i, .3, 1.6)) : .34 * n;
   pov.lid = Math.max(1 - smooth(i, .15, .55), shutAt(i, .95, .14), shutAt(i, 6.1, .11), shutAt(i, 13.4, .12), n * (.30 + .16 * Math.cos(ph)), shutAt(i, 21, .12));
   let look0 = EYES.clone().add(vec(0, tall ? .004 : -.002, -.0105)), v;
@@ -2826,7 +2830,7 @@ function casementOutside(k) {
 
 // ---------------------------------------------------------------- the last letter, and the drawer
 // Seconds: the first line, the second, the drawer drawn out, the feather laid in it, and the long look
-var PEN = { a: [3.4, 11.9], b: [12.7, 17.1], out: [18.9, 21.4], lay: [21.0, 23.6], free: 24.2, look: 25.8 }, QUILL = .155;
+var PEN = { a: [3.4, 11.9], b: [12.7, 17.1], out: [18.9, 21.2], lay: [20.9, 23.7], free: 24.0, look: 25.8 }, QUILL = SMALL ? .17 : .19;
 function writeScene(i, e) {
   bird.gone = !0;
   let t = buildEnvelope2(), n = tableDrawer(), s = buildInk(); n && drawerPicture();
@@ -2845,30 +2849,37 @@ function writeScene(i, e) {
   // the shaft rests in her fingers; the nib is moved by them, so the plume above answers every stroke
   let lean = vec(.30, .70, -.64).normalize(), GR = .041, grip = hold.clone().addScaledVector(lean, GR), dir = grip.clone().sub(nib).normalize();
   let m = smoother(i, ...P.out) * .33; n && slideTableDrawer(m);
-  n && i > P.out[0] - .9 && i < P.out[1] + 1.4 && hand("L", "hook", "hook", n.knob.clone().add(vec(m + .028, -.006, 0)), vec(-1, -.25, 0).normalize(), vec(0, -.2, 1).normalize(), smoother(i, P.out[0] - .9, P.out[0]) * (1 - smoother(i, P.out[1] + .2, P.out[1] + 1.3)), smoother(i, P.out[0] - .3, P.out[0]) * (1 - smoother(i, P.out[1], P.out[1] + .3)), .5);
-  let S = n ? vec((n.b.min.x + n.b.max.x) / 2 + m, n.floorY, (n.b.min.z + n.b.max.z) / 2) : t.env.position.clone(), pic = ending.pic, laidIn = smooth(i, P.free - .1, P.free + .7);
-  pic && (pic.U.uHero.value = laidIn, pic.U.uT.value = pov.T, pic.U.uDim.value = 1);
+  n && i > P.out[0] - .9 && i < P.out[1] + 1.4 && hand("L", "pinch", "pinch", n.knob.clone().add(vec(m + .006, .004, 0)), vec(-.86, -.46, -.20).normalize(), vec(-.45, -.95, -.2).normalize(), smoother(i, P.out[0] - .9, P.out[0]) * (1 - smoother(i, P.out[1] + .2, P.out[1] + 1.3)), smoother(i, P.out[0] - .3, P.out[0]) * (1 - smoother(i, P.out[1], P.out[1] + .3)), .5);
+  let S = n ? vec((n.b.min.x + n.b.max.x) / 2 + m, n.floorY, (n.b.min.z + n.b.max.z) / 2) : t.env.position.clone(), pic = ending.pic, laidIn = smooth(i, P.free + .42, P.free + .62);
+  pic && (pic.U.uHero.value = laidIn, pic.U.uT.value = pov.T, pic.U.uDim.value = 1, pic.U.uExp.value = renderer.toneMappingExposure);
+  grade.uniforms.uEase.value = smooth(i, P.look, P.look + 3);
+  // the sides of the drawer sink into the same dark as in the last shot
+  if (n) { let k = 1 - .9 * smooth(i, P.look + .2, P.look + 3.2); n.o.traverse(o => { let m = o.material; o.isMesh && m.color && (m.userData.c0 ||= m.color.clone(), m.color.copy(m.userData.c0).multiplyScalar(k)); }); }
   let x = ending.quill || (ending.quill = makeFeather(zv, QUILL));
   if (x) {
-    x.parent || scene.add(x), x.visible = laidIn < .999, x.material.opacity = 1 - laidIn; let A = nib, E = dir, N = vec(.2, .3, 1), Lk = 0;
+    x.parent || scene.add(x), x.visible = laidIn < .999, x.material.opacity = laidIn < .5 ? 1 : 2 - 2 * laidIn; let A = nib, E = dir, N = vec(.2, .3, 1), Lk = 0;
     if (i > P.lay[0] && n) {
-      // carried over the others and let down on them, exactly where it will lie from now on
-      let k = smoother(i, ...P.lay), rest = heroPlace(n, m), mid = nib.clone().lerp(rest.at, .5).add(vec(.02, .07, 0)); A = nib.clone().lerp(mid, k).lerp(mid.clone().lerp(rest.at, k), k), E = dir.clone().lerp(rest.dir, smoother(i, P.lay[0], P.lay[1] - .3)).normalize(), N = N.lerp(vec(0, 1, 0), smoother(i, P.lay[0], P.lay[1] - .3)), Lk = k;
-      A.y += .006 * (1 - smooth(i, P.lay[1], P.free));
+      // carried over the drawer, well above its sides; let down from above; let go a little over the others, and it settles by itself
+      let rest = heroPlace(n, m), k = smoother(i, P.lay[0], P.lay[0] + 1.5), dn = smoother(i, P.lay[0] + 1.0, P.lay[1]), t = Math.max(0, i - P.free), fall = 1 - Math.min(1, (t / .42) ** 2), over = rest.at.clone().add(vec(0, .15, 0));
+      let mid = nib.clone().lerp(over, .45).add(vec(.03, .10, 0)); A = nib.clone().lerp(mid, k).lerp(mid.lerp(over, k), k), A.lerp(rest.at.clone().add(vec(0, .020 * fall, 0)), dn), Lk = Math.max(k * .75, dn);
+      let q = smoother(i, P.lay[0] + .3, P.lay[1] - .1), air = Math.sin(Math.min(1, t / .42) * Math.PI) * .05; E = dir.clone().lerp(rest.dir, q).add(vec(0, .10 * (1 - fall * 0) * dn * fall + .5 * q * (1 - q) + air, 0)).normalize(), N = N.lerp(vec(.05 * air, 1, 0), q);
+      let H = pic && pic.uv(A), T2 = pic && pic.uv(A.clone().addScaledVector(E, QUILL)); if (pic) { let up = Math.max(0, A.y - rest.at.y); pic.U.uSh.value.set(H.x, H.y, T2.x, T2.y), pic.U.uShK.value.set(up, smoother(i, P.lay[0] + .5, P.lay[1]) * (1 - laidIn), smoother(i, P.lay[0] + .8, P.lay[1]) * (1 - smoother(i, P.free, P.free + 1.2))); }
     }
     x.scale.setScalar(QUILL), orientFeather(x, A, E, N);
-    let dv = (q[1] - arm[1]) / 690 * .155, dh = (q[0] - arm[0]) / 1024 * .23, f = Math.max(0, 1 - Lk * 3), fl = MathUtils.clamp(-dv * 2200, -9, 9) * f, sd = MathUtils.clamp(dh * 900, -5, 5) * f, off = smoother(i, P.lay[1] - .1, P.lay[1] + .3);
-    if (i < P.free + 1.1) hand("R", "pinch", "pinch", A.clone().addScaledVector(E, GR).add(vec(.03, .05, -.02).multiplyScalar(smoother(i, P.lay[1] + .1, P.free + .9))), vec(.62, .60, -.36).normalize().lerp(vec(.55, .5, -.5).normalize(), Lk).negate().add(vec(-.25, -.1, 0)).normalize(), vec(-.1, -1.6, .6).normalize(), smoother(i, .1, .8) * (1 - smoother(i, P.free, P.free + 1.1)), 1 - off * .8, .45, { index: [30 - fl, 42 + fl * 1.3, 24 + sd], ...{ middle: [38 - fl * .8, 50 + fl, 30], ring: [43 - fl * .6, 54 + fl * .5, 34], pinky: [49, 58, 36] }, thumb: [32 + fl * .5, 18 - fl * .7, 26] }, { bend: .4 });
+    let dv = (q[1] - arm[1]) / 690 * .155, dh = (q[0] - arm[0]) / 1024 * .23, f = Math.max(0, 1 - Lk * 3), fl = MathUtils.clamp(-dv * 2200, -9, 9) * f, sd = MathUtils.clamp(dh * 900, -5, 5) * f, off = smoother(i, P.free - .12, P.free + .25);
+    // in the drawer the hand hangs from above, fingers down: it never comes near the sides
+    let gp = i < P.free ? A.clone().addScaledVector(E, GR) : (n ? heroPlace(n, m).at.clone().add(vec(0, .020, 0)).addScaledVector(heroPlace(n, m).dir, GR) : A.clone()), rise = smoother(i, P.free + .1, P.free + 1.2);
+    if (i < P.free + 1.25) hand("R", "pinch", "pinch", gp.add(vec(.05, .15, -.03).multiplyScalar(rise)), vec(.62, .60, -.36).normalize().lerp(vec(.74, .62, -.24).normalize(), Lk).negate().add(vec(-.25 * (1 - Lk), -.1, 0)).normalize(), vec(-.1, -1.6, .6).normalize().lerp(vec(.30, -1.1, .42).normalize(), Lk).normalize(), smoother(i, .1, .8) * (1 - smoother(i, P.free + .5, P.free + 1.25)), 1 - off * .8, .45, { index: [30 - fl, 42 + fl * 1.3, 24 + sd], ...{ middle: [38 - fl * .8, 50 + fl, 30], ring: [43 - fl * .6, 54 + fl * .5, 34], pinky: [49, 58, 36] }, thumb: [32 + fl * .5, 18 - fl * .7, 26] }, Lk > .02 ? { bend: .4, elbow: gp.clone().add(vec(.245, .215, -.10)) } : { bend: .4 });
   }
   let M = t.env.position, tall = camera.aspect < .9, wd = l ? .55 : .5, foll = nib.z * .35 + M.z * .65, y = tall ? vec(.17, .36, .02) : vec(.185, .27, .02), v;
   if (i < P.look) {
     v = track([[0, a.toArray(), [M.x, M.y, M.z], 46], [1.6, a.toArray(), [M.x + .01, M.y, M.z - .08], 42], [3.4, M.clone().add(y).toArray(), [M.x, M.y, M.z], 38], [11.9, M.clone().add(y).add(vec(-.012, -.03, 0)).toArray(), [M.x, M.y, M.z], 33], [17.1, M.clone().add(y).add(vec(-.016, -.05, 0)).toArray(), [M.x + .004, M.y, M.z], 31], [18.4, M.clone().add(y).toArray(), [M.x, M.y, M.z], 36], [21.6, S.clone().add(vec(.15, .44, .02)).toArray(), [S.x, S.y, S.z], 46], [25.8, S.clone().add(vec(.10, .42, .01)).toArray(), [S.x - .004, S.y, S.z], 44]], i);
     let k = smooth(i, 3, 4.4) * (1 - smooth(i, 17.4, 19)); v.look.z = MathUtils.lerp(v.look.z, foll, k), v.eye.z = MathUtils.lerp(v.eye.z, foll, k * .6), i > 2.6 && i < 18.6 && (pov.focus = [.5, .5, tall ? .3 : .24, .5 * k]);
   } else {
-    // the last shot: down into the drawer, very slowly nearer, a little to one side, the light passing over
-    let k = i - P.look, d = 1 - Math.exp(-k / 9), h0 = track([[25.8, S.clone().add(vec(.10, .42, .01)).toArray(), [S.x - .004, S.y, S.z], 44], [31, S.clone().add(vec(.045, .40, -.004)).toArray(), [S.x + .006, S.y, S.z], tall ? 45 : 30]], i);
-    v = { eye: h0.eye.add(vec(-.012 * d, -.075 * d, .014 * Math.sin(k * .09))), look: h0.look.add(vec(0, 0, .008 * Math.sin(k * .09))), fov: h0.fov, raw: !0 }; tall || (v.fov = h0.fov);
-    pov.focus = [.5, .5, tall ? .36 : .3, .55 * smooth(i, 27, 32)]; pic && (pic.U.uDim.value = 1 - .12 * smooth(i, 30, 35));
+    // the last shot: the camera sinks to the very place the picture was taken from, and the picture takes over
+    let k = smoother(i, P.look, P.look + 3.9), w0 = { eye: S.clone().add(vec(.10, .42, .01)), look: vec(S.x - .004, S.y, S.z) }, e1 = n ? inDrawer(n, m, ...LAST.at) : w0.eye, l1 = n ? inDrawer(n, m, ...LAST.to) : w0.look, asp = camera.aspect, hw = 18 / LAST.lens, half = asp * LAST.asp > 1 ? hw / asp : hw * LAST.asp;
+    let f0 = tall ? l_(44) : 44; v = { eye: w0.eye.lerp(e1, k), look: w0.look.lerp(l1, k), fov: MathUtils.lerp(f0, 2 * Math.atan(half) * 180 / Math.PI, k), raw: !0, still: i > P.look + 1.5 };
+    let q = lastShot(); if (q) { let on = smooth(i, P.look + 3.3, P.look + 5.4), a = asp * LAST.asp; q.k = on, q.U.uK.value = on, q.U.uT.value = pov.T, q.U.uFit.value.set(a > 1 ? 1 : a, a > 1 ? 1 / a : 1), q.U.uZ.value = 1 + .055 * (1 - Math.exp(-Math.max(0, i - P.look - 4.4) / 16)), q.U.uOn.value = smooth(i, 31, 34.5); }
   }
   if (!v.raw) { let z = v.fov; v.fov = tall ? l_(z) : z, v.raw = !0; }
   return pov.lid = i < 1.4 ? Math.max(0, 1 - smooth(i, .1, 1.3)) : 0, v;
@@ -2877,9 +2888,9 @@ function writeScene(i, e) {
     Here their soft edges stir: a second picture says how loose each point is and which way its barbs run. */
 function drawerPicture() {
   if (ending.pic || !ending.pics) return ending.pic; let n = ending.td, X = ending.pics, W = n.b.max.z - n.b.min.z - .026, H = n.b.max.x - n.b.min.x - .034;
-  let U = { tA: { value: X.drawer }, tB: { value: X.hero }, tF: { value: X.flow }, uT: { value: 0 }, uHero: { value: 0 }, uDim: { value: 1 }, uGain: { value: 1.25 } };
+  let U = { tA: { value: X.drawer }, tB: { value: X.hero }, tF: { value: X.flow }, uT: { value: 0 }, uHero: { value: 0 }, uDim: { value: 1 }, uGain: { value: 1 }, uExp: { value: 1.3 }, uSh: { value: new Vector4(0, 0, 0, 0) }, uShK: { value: vec(0, 0, 0) } };
   let m = new ShaderMaterial({ uniforms: U, vertexShader: "varying vec2 vU; varying vec3 vV; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-    fragmentShader: `varying vec2 vU; varying vec3 vV; uniform sampler2D tA, tB, tF; uniform float uT, uHero, uDim, uGain;
+    fragmentShader: `varying vec2 vU; varying vec3 vV; uniform sampler2D tA, tB, tF; uniform float uT, uHero, uDim, uGain, uExp; uniform vec4 uSh; uniform vec3 uShK;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
       void main(){
         vec2 par = -vV.zx * vec2(-1., -1.) / max(vV.y, .05);
@@ -2887,19 +2898,45 @@ function drawerPicture() {
         vec4 fl = texture2D(tF, UP(vU)); vec2 barb = (fl.gb - .5) * 2.; float loose = fl.r;
         // a breath of air crosses the drawer; what is loose follows it, each barb a little after its neighbour
         float gust = n(vU * 2.2 + vec2(uT * .22, -uT * .13)), quick = sin(uT * 2.3 + dot(vU, vec2(38., 23.)) + 5. * n(vU * 9.)) + .55 * sin(uT * 4.1 + dot(vU, vec2(-61., 47.)));
-        vec2 side = vec2(-barb.y, barb.x), off = (side * (.35 + quick * .65) + barb * .3 * sin(uT * 1.1 + vU.x * 9.)) * loose * (.15 + 1.25 * gust * gust) * .0034;
-        vec2 p = vU - off + par * fl.a * .0; vec3 c = texture2D(tA, UP(p)).rgb;
-        vec2 q = (p - vec2(.2, .24)) / vec2(.64, .34); vec2 e = smoothstep(vec2(0.), vec2(.04), q) * smoothstep(vec2(0.), vec2(.04), 1. - q); c = mix(c, texture2D(tB, UP(q)).rgb, uHero * e.x * e.y);
+        vec2 side = vec2(-barb.y, barb.x), off = (side * (.35 + quick * .65) + barb * .3 * sin(uT * 1.1 + vU.x * 9.)) * loose * (.15 + 1.25 * gust * gust) * .0016;
+        vec2 p = vU - off + par * fl.a * .0; vec3 c = mix(texture2D(tA, UP(p)).rgb, texture2D(tB, UP(p)).rgb, uHero);
+        // the shadow of the feather coming down, and of her hand over it: wide and faint from high up, close and dark as they arrive
+        { vec2 a = uSh.xy, b = uSh.zw - a, o = vec2(.022, -.014) * (.4 + uShK.x * 40.); vec2 w = p - o - a; float t = clamp(dot(w, b) / max(dot(b, b), 1e-4), 0., 1.), d = length(w - b * t), soft = .010 + uShK.x * .55;
+          c *= 1. - .62 * uShK.y * smoothstep(.030 + soft, .004, d) / (1. + uShK.x * 14.); vec2 g = (p - a - b * .18 - vec2(.035, -.05)) * vec2(1., .8); c *= 1. - .55 * uShK.z * exp(-dot(g, g) / (.010 + uShK.x * .12)); }
         // the day outside: a cloud, and then the light again
-        float cloud = n(vU * 1.1 + vec2(uT * .05, uT * .03)) * .6 + .4 * n(vU * 2.3 - uT * .04); c *= mix(vec3(.62, .68, .80), vec3(1.22, 1.15, 1.02), smoothstep(.22, .72, cloud));
-        c *= uGain * uDim; gl_FragColor = vec4(c, 1.); }` });
+        float cloud = n(vU * 1.1 + vec2(uT * .05, uT * .03)) * .6 + .4 * n(vU * 2.3 - uT * .04); c *= mix(vec3(.90, .93, .97), vec3(1.05, 1.03, 1.), smoothstep(.22, .72, cloud));
+        c = clamp(c * uGain * uDim, 0., .86); vec3 a_ = 2.43 * c - 2.51, b_ = .59 * c - .03; gl_FragColor = vec4((-b_ - sqrt(max(b_ * b_ - .56 * a_ * c, 0.))) / (2. * a_) * 1.2 / uExp, 1.); }` });
   let g = new PlaneGeometry(W, H); g.rotateX(-Math.PI / 2), g.rotateY(Math.PI / 2); let o = new Mesh(g, m), at = n.o.position.clone(); n.o.position.copy(n.home), n.o.updateMatrixWorld(!0), o.position.set((n.b.min.x + n.b.max.x) / 2 - .003, n.floorY + .011, (n.b.min.z + n.b.max.z) / 2), scene.add(o), n.o.attach(o), n.o.position.copy(at), n.o.updateMatrixWorld(!0);
   // dust in the light above the drawer
   let N = PHONE ? 34 : 70, P = new Float32Array(N * 3).map(() => Math.random()), d = new BufferGeometry(); d.setAttribute("position", new Float32BufferAttribute(P, 3)); let dust = new Points(d, new ShaderMaterial({ uniforms: { uT: U.uT }, transparent: !0, depthWrite: !1, blending: AdditiveBlending, vertexShader: "uniform float uT; varying float vA; void main(){ vec3 p = fract(position + vec3(.013, .009, -.011) * uT + .02 * sin(uT * .3 + position.yzx * 40.)); vA = smoothstep(0., .2, p.y) * smoothstep(1., .7, p.y) * (.4 + .6 * fract(position.x * 91.)); vec4 v = modelViewMatrix * vec4((p - vec3(.5, 0., .5)) * vec3(.42, .24, .42), 1.); gl_Position = projectionMatrix * v; gl_PointSize = (1.2 + 2.2 * fract(position.z * 57.)) * .55 / -v.z; }", fragmentShader: "varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(1., .93, .8) * .5 * vA * smoothstep(1., .1, d), 1.); }" })); dust.frustumCulled = !1, dust.position.copy(o.position), o.parent.worldToLocal(dust.position), o.parent.add(dust);
-  return ending.pic = { o, U, W, H };
+  return ending.pic = { o, U, W, H, uv: p => { let q = o.worldToLocal(p.clone()); return { x: .5 - q.z / W, y: .5 - q.x / H }; } };
 }
-/** the place of the robin's feather in that picture (its quill's end, and the way it points) */
-function heroPlace(n, m) { let p = ending.pic, W = p ? p.W : .36, H = p ? p.H : .37, a = 200 * Math.PI / 180, L = 15.5 / 36.2, c = [.6 / 36.2, -3.4 / 36.2], d = [Math.cos(a), Math.sin(a)], at = [c[0] - d[0] * L / 2, c[1] - d[1] * L / 2], X = (n.b.min.x + n.b.max.x) / 2 - .003 + m, Z = (n.b.min.z + n.b.max.z) / 2; return { at: vec(X - at[1] * H, n.floorY + .0135, Z - at[0] * W), dir: vec(-d[1] * H, 0, -d[0] * W).normalize() }; }
+/** the place of the robin's feather in that picture: where its quill ends, and which way it points (centimetres in the drawer, from scene.py) */
+var LAID = SMALL ? { a: [-6.62, -11.2], b: [7.02, -2.0] } : { a: [-8.32, -8.62], b: [9.52, -4.18] };
+function inDrawer(n, m, x, y, z = 0) { let p = ending.pic, W = p ? p.W : .36, H = p ? p.H : .37; return vec((n.b.min.x + n.b.max.x) / 2 - .003 + m - y / 36.2 * H, n.floorY + .011 + z / 100, (n.b.min.z + n.b.max.z) / 2 - x / 36.2 * W); }
+function heroPlace(n, m) { let a = inDrawer(n, m, ...LAID.a, .3), b = inDrawer(n, m, ...LAID.b, .3); return { at: a, dir: b.sub(a).normalize() }; }
+/** the last shot: a picture of its own (his feathers in the drawer, scripts/hardest-gift/last-shot), drawn straight on the screen, so that it is sharp
+    and light to show. The camera has come to the very place it was taken from; the loose edges stir a little, and it comes slowly nearer. */
+var LAST = { at: SMALL ? [0, -17, 50] : [0, -30, 35], to: SMALL ? [0, -.4, 0] : [0, .7, 0], lens: SMALL ? 112 : 44.5, asp: SMALL ? 19.5 / 9 : 9 / 16 };
+function lastShot() {
+  if (ending.last || !ending.pics) return ending.last;
+  let U = { tP: { value: ending.pics.last }, tF: { value: ending.pics.lastFlow }, uT: { value: 0 }, uK: { value: 0 }, uZ: { value: 1 }, uFit: { value: new Vector2(1, 1) }, uOn: { value: 0 } };
+  let m = new ShaderMaterial({ uniforms: U, transparent: !0, depthTest: !1, depthWrite: !1, vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy * 2., 0., 1.); }",
+    fragmentShader: `varying vec2 vU; uniform sampler2D tP, tF; uniform float uT, uK, uZ, uOn; uniform vec2 uFit;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      #define UP(p) vec2((p).x, 1. - (p).y)
+      void main(){
+        vec2 c0 = vec2(.5, .44), u = (vU - .5) * uFit + .5; u = (u - c0) / uZ + c0; vec2 A = uFit.x > 0. ? vec2(${SMALL ? "1., .4615" : "1., 1.7778"}) : vec2(1.);
+        // a breath of air: only the loose ends answer it, each strand a little after its neighbour
+        vec3 f = texture2D(tF, UP(u)).rgb; vec2 barb = (f.gb - .5) * 2.; float air = n(u * 2.1 + vec2(uT * .16, -uT * .10)), q = sin(uT * 1.7 + dot(u, vec2(41., 27.)) + 4. * n(u * 11.)) * .65 + .35 * sin(uT * 3.1 + dot(u, vec2(-73., 58.)));
+        vec2 off = vec2(-barb.y, barb.x) * A * (.25 + q) * f.r * (.25 + air * air) * .00115; vec3 c = texture2D(tP, UP(u - off)).rgb;
+        float cloud = n(vU * 1.1 + vec2(uT * .045, uT * .03)); c *= mix(vec3(.86, .89, .94), vec3(1.08, 1.06, 1.02), smoothstep(.15, .85, cloud));
+        c *= 1. - uOn * .30 * smoothstep(.95, .55, vU.y) * smoothstep(.38, .62, vU.y); vec2 v = vU - .5; c *= 1. - .55 * dot(v, v);
+        c *= 1. + (h(vU * 917. + fract(uT)) - .5) * .05; gl_FragColor = vec4(max(c, 0.), uK);
+        #include <colorspace_fragment>
+      }` });
+  let S = new Scene(), o = new Mesh(new PlaneGeometry(1, 1), m); o.frustumCulled = !1, S.add(o); return ending.last = { S, U, cam: new Camera(), k: 0 };
+}
 
 // ---------------------------------------------------------------- what is loaded, and when
 // The room itself comes first. Everything only needed later is fetched, unpacked and handed
@@ -2983,7 +3020,7 @@ function runPov(i) {
   n.raw ? Math.abs(camera.fov - n.fov) > .001 && (camera.fov = n.fov, camera.updateProjectionMatrix()) : Hh(n.fov);
   let D = window.__dbg; D && (camera.position.set(...D.pos), camera.up.set(0, 1, 0), camera.lookAt(...D.tgt), camera.fov = D.fov || 40, camera.updateProjectionMatrix());
   camera.updateMatrixWorld(!0), pov.hold = [];
-  let U = grade.uniforms; U.uWet.value = pov.wet, U.uSorrow.value = pov.sorrow || 0, U.uBlur.value = pov.blur || 0, U.uAsp.value = camera.aspect, pov.focus && !D ? U.uFocus.value.set(...pov.focus) : U.uFocus.value.w = 0;
+  let U = grade.uniforms; e.id !== "write" && (U.uEase.value = 0); U.uWet.value = pov.wet, U.uSorrow.value = pov.sorrow || 0, U.uBlur.value = pov.blur || 0, U.uAsp.value = camera.aspect, pov.focus && !D ? U.uFocus.value.set(...pov.focus) : U.uFocus.value.w = 0;
   pov.p.steam.forEach((d, u) => {
     let f = pov.steamOn || 0; if (d.visible = f > .01, !d.visible) return;
     let p = pov.steamAt, L = pov.p.steam.length, b = (i * .11 + u / L) % 1, w = u * 2.4;
@@ -3038,9 +3075,12 @@ function filmUi() {
   let lidT = lid(!0), lidB = lid(!1), veil = el("div", "position:absolute;inset:0;background:#000"), title = el("div", "position:absolute;left:7%;right:7%;top:38%;text-align:center;font-size:clamp(24px,6.6vw,44px);letter-spacing:.06em;line-height:1.25;text-shadow:0 2px 20px #000", "The Hardest Gift I Gave"), sub = el("div", "position:absolute;left:8%;right:8%;top:calc(38% + clamp(48px,11vw,80px));text-align:center;font-style:italic;font-size:clamp(14px,3.6vw,18px);letter-spacing:.16em"), hint = el("div", "position:absolute;left:0;right:0;bottom:calc(7% + env(safe-area-inset-bottom));text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;opacity:0;text-shadow:0 1px 10px #000"), bar = el("div", "position:absolute;left:0;top:0;height:2px;width:100%;transform-origin:0 0;transform:scaleX(0);background:rgba(230,214,176,.5)");
   hint.innerHTML = `<span>${PHONE ? "Swipe up" : "Scroll"}</span><div style="margin:10px auto 0;width:1px;height:28px;background:linear-gradient(#e6d6b0,transparent)"></div>`;
   // the ending: the last shot stays; its name comes up over it like breath on glass, and under it the way back
-  let end = el("div", "position:absolute;inset:0;visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"), dusk = el("div", "position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 85% 48% at 50% 48%,rgba(10,7,5,.50),rgba(10,7,5,.20) 55%,rgba(6,4,3,.42) 100%)"), barT = el("div", "position:absolute;left:0;right:0;top:0;height:50vh;background:#000;transform:translateY(-101%)"), barB = el("div", "position:absolute;left:0;right:0;bottom:0;height:50vh;background:#000;transform:translateY(101%)"), name = el("div", "position:relative;font-family:Cinzel,'Trajan Pro',Georgia,serif;font-weight:400;color:rgba(255,249,238,.84);text-transform:uppercase;line-height:1.5;text-shadow:0 0 42px rgba(255,236,205,.30),0 1px 18px rgba(0,0,0,.35);padding:0 4%"), go = el("a", "position:relative;margin-top:clamp(34px,6.4vh,64px);font-family:Cinzel,'Trajan Pro',Georgia,serif;font-size:clamp(11px,1.5vh + .25vw,14px);letter-spacing:.26em;text-indent:.26em;text-transform:uppercase;color:rgba(255,248,234,.86);text-decoration:none;padding:15px 26px;border:1px solid rgba(255,248,234,.30);background:rgba(20,14,10,.16);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:background .5s,border-color .5s", "Back to the gallery"); go.href = "../../";
-  go.onmouseenter = () => { go.style.background = "rgba(255,248,234,.14)", go.style.borderColor = "rgba(255,248,234,.6)"; }, go.onmouseleave = () => { go.style.background = "rgba(20,14,10,.16)", go.style.borderColor = "rgba(255,248,234,.30)"; };
-  let lines = [["The", "font-size:clamp(13px,2.1vh + .5vw,24px);letter-spacing:.52em;text-indent:.52em;opacity:.85"], ["Hardest Gift", "font-size:clamp(25px,1.6vh + 4.1vw,78px);letter-spacing:.17em;text-indent:.17em;margin:.12em 0 .1em"], ["I Gave", "font-size:clamp(17px,2.1vh + 1.2vw,38px);letter-spacing:.42em;text-indent:.42em"]].map(([t, c]) => { let d = el("div", c + ";white-space:nowrap;will-change:transform,opacity,filter", t); name.appendChild(d); return d; });
+  // Cormorant Garamond: a light, old book face, as on the letters of her time; the colour of the feathers' own quills, champagne into old gold
+  let face = "font-family:Cormorant,Garamond,Georgia,serif;font-weight:400;text-transform:uppercase;", gold = "background:linear-gradient(180deg,#f8ebcd 8%,#e2c590 58%,#bd9459 96%);-webkit-background-clip:text;background-clip:text;color:transparent;";
+  let end = el("div", `position:absolute;inset:0;visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:${PHONE ? "17vh" : "23.5vh"};text-align:center;box-sizing:border-box`), dusk = el("div", "display:none"), barT = el("div", "position:absolute;left:0;right:0;top:0;height:50vh;background:#000;transform:translateY(-101%)"), barB = el("div", "position:absolute;left:0;right:0;bottom:0;height:50vh;background:#000;transform:translateY(101%)"), name = el("div", `position:relative;${face}line-height:1.28;filter:drop-shadow(0 2px 14px rgba(0,0,0,.55))`), go = el("a", `position:relative;margin-top:clamp(22px,4.6vh,46px);${face}font-size:clamp(13px,1.5vh + .3vw,17px);letter-spacing:.26em;text-indent:.26em;color:#ecd9b2;text-decoration:none;padding:14px 26px;border:1px solid rgba(226,197,144,.38);background:rgba(16,9,5,.30);opacity:0;transition:background .5s,border-color .5s`, "Back to the gallery"); go.href = "../../";
+  go.onmouseenter = () => { go.style.background = "rgba(226,197,144,.14)", go.style.borderColor = "rgba(226,197,144,.75)"; }, go.onmouseleave = () => { go.style.background = "rgba(16,9,5,.30)", go.style.borderColor = "rgba(226,197,144,.38)"; };
+  // one line where there is room for it, three on a phone
+  let wide = innerWidth > innerHeight, lines = (wide ? [["The Hardest Gift I Gave", "font-size:clamp(22px,min(3.7vw,7.4vh),76px);letter-spacing:.2em;text-indent:.2em"]] : [["The", "font-size:clamp(15px,4.6vw,30px);letter-spacing:.46em;text-indent:.46em"], ["Hardest Gift", "font-size:clamp(27px,9vw,66px);letter-spacing:.13em;text-indent:.13em"], ["I Gave", "font-size:clamp(19px,5.8vw,42px);letter-spacing:.34em;text-indent:.34em"]]).map(([t, c]) => { let d = el("div", c + ";white-space:nowrap;will-change:transform,opacity,filter;padding:.04em .1em;" + gold, t); name.appendChild(d); return d; });
   end.append(dusk, name, go);
   layer.append(lidT, lidB, veil, barT, barB, end, title, sub, hint, bar);
   let link = el("a", "position:fixed;z-index:7;top:calc(8px + env(safe-area-inset-top));left:8px;color:#e6d6b0;font:14px Georgia,serif;letter-spacing:.08em;text-decoration:none;padding:12px 12px;opacity:.7;text-shadow:0 1px 8px #000", "\u2190 Gallery"); link.href = "../../";
@@ -3076,10 +3116,10 @@ function filmTick(i) {
   let h = Math.min(a === 0 || o.join ? 9 : c, a === beats.length - 1 || beats[a + 1].join ? 9 : o.dur - c), d = 0, u = 1 - ss(r, .3, film.intro + 2.2), b = 1 - ss(h, .05, .5), g = Math.min(1, Math.max(pov.lid, b));
   e.lidT.style.transform = `translateY(${(-112 + g * 112).toFixed(2)}%)`, e.lidB.style.transform = `translateY(${(112 - g * 112).toFixed(2)}%)`, e.veil.style.opacity = !film.warm && !window.__still ? .55 + .45 * (pov.ready ? 0 : 1) : l ? Math.max(u * .38, d).toFixed(3) : 1;
   // the last shot: the picture narrows to a film's shape, the name is drawn together out of the light, then the button
-  let W = o.id === "write" ? r - film.starts[a] : 0, fin = W > 26, near = ss(W, 27, 31), on = ss(W, 31.5, 35), tall = innerHeight > innerWidth, shape = Math.max(0, tall ? innerHeight * .075 : (innerHeight - innerWidth / 2.2) / 2);
+  let W = o.id === "write" ? r - film.starts[a] : 0, fin = W > 26, near = ss(W, 27, 31), on = ss(W, 31.5, 35), tall = innerHeight > innerWidth, shape = Math.max(0, tall ? innerHeight * .035 : (innerHeight - innerWidth / 2.02) / 2);
   if (fin || e.fin) {
     e.fin = fin, e.barT.style.transform = `translateY(calc(-100% + ${(shape * near).toFixed(1)}px))`, e.barB.style.transform = `translateY(calc(100% - ${(shape * near).toFixed(1)}px))`, e.end.style.visibility = fin && on > 0 ? "visible" : "hidden", e.dusk.style.opacity = on.toFixed(3);
-    e.lines.forEach((m, k) => { let q = ss(W, 32 + k * 1.1, 35.6 + k * 1.1); m.style.opacity = (q * (k ? 1 : .85)).toFixed(3), m.style.filter = q > .995 ? "none" : `blur(${((1 - q) * 9).toFixed(2)}px)`, m.style.transform = `scale(${(1.10 - .10 * q).toFixed(4)})`; });
+    e.lines.forEach((m, k) => { let q = ss(W, 32 + k * 1.1, 35.6 + k * 1.1); m.style.opacity = (q * .94).toFixed(3), m.style.filter = q > .995 ? "none" : `blur(${((1 - q) * 9).toFixed(2)}px)`, m.style.transform = `scale(${(1.10 - .10 * q).toFixed(4)})`; });
     let b = ss(W, 38, 40.5); e.go.style.opacity = b.toFixed(3), e.go.style.pointerEvents = b > .5 ? "auto" : "none", e.link.style.opacity = e.tools.style.opacity = (.7 * (1 - on)).toFixed(3), e.link.style.pointerEvents = e.tools.style.pointerEvents = on > .5 ? "none" : "";
   }
   e.title.style.opacity = u.toFixed(3), e.sub.textContent = film.warm ? "" : "Loading the room\u2026 " + Math.round(film.pct || 0) + "%", e.sub.style.opacity = film.warm ? 0 : .8;
@@ -3104,7 +3144,8 @@ function frame(i) {
   let f = .82 + .1 * Math.sin(i * 7.3) + .06 * Math.sin(i * 13.1 + 1.3) + .05 * Math.sin(i * 3.1); cr.intensity = 18 * (pov.fireBoost || 1) * f, cr.position.lerpVectors(FIREAT[0], FIREAT[1], pov.fireLow || 0), bakeU.flick.value = (f - .82) * .75;
   runPov(i), shaftMat.uniforms.uFade.value = MathUtils.smoothstep(camera.position.x, -2.2, .4) * (pov.shaft ?? 1);
   for (let e of billboards) { let t = e.getWorldPosition(new Vector3()); e.rotation.y = Math.atan2(camera.position.x - t.x, camera.position.z - t.z) - firePlace.rotation.y; }
-  composer.render();
+  let q = ending.last, on = q ? q.k : 0; on < 1 && composer.render();
+  if (on > 0) { let a = renderer.autoClear; renderer.setRenderTarget(null), renderer.autoClear = on >= 1, renderer.render(q.S, q.cam), renderer.autoClear = a, q.k = 0; }
 }
 window.__pour = pour, window.renderAt = frame, window.__scene = scene, window.__camera = camera, window.__renderer = renderer, window.__pov = pov, window.__bird = bird, window.__let = letterSheet, window.__ending = ending;
 firstLoad.onProgress = (i, e, t) => { film.pct = Math.max(film.pct || 0, Math.min(99, e / Math.max(14, t) * 100)); };
