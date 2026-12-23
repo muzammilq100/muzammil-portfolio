@@ -122,7 +122,7 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
 
 A page of its own (`rooms/hardest-gift/`, from `src/hardest-gift/`), entered from the painting's story. While it loads there is only the title on black, its "I" the black feather of the story filling with light (`index.html`, `fillFeather` in room.js; pictures in `ui/`, letters in Marcellus). Going in and coming home are a blink (`src/blink.js`): the eyes close on one page and open on the next once its picture is ready. Coming home, the visitor is before the painting again; if the browser kept the gallery in memory it is there at once.
 
-Before going in from the gallery the visitor is asked for the hardest gift they ever gave; they may pass it by. Answers are kept, without a name, in the roses' KV store as entries named `gift <day> <time> ...` (`functions/api/gifts.js`), and can only be read in the Cloudflare account.
+Before going in, from the gallery or by the room's own address, the visitor is asked for the hardest gift they ever gave; they may pass it by (`src/giftask.js`). Answers are kept, without a name, in the roses' KV store as entries named `gift <day> <time> ...` (`functions/api/gifts.js`), and can only be read in the Cloudflare account.
 
 ## Each room's own address
 

@@ -110,14 +110,6 @@ const CSS = `
 }
 .cons-go:hover, .cons-flower:hover { background: rgba(170,20,45,.55); }
 .cons-flower { height: 48px; padding: 0 26px; display: inline-flex; align-items: center; gap: 10px; }
-.gift-form { display: flex; flex-direction: column; align-items: center; }
-.gift-in { flex: none; box-sizing: border-box; width: 100%; height: auto; padding: 12px 14px; line-height: 1.4; resize: none; }
-.gift-in::placeholder { color: rgba(244,236,223,.42); font-style: italic; }
-.gift-n { margin: 10px 0 20px; text-wrap: balance; font-size: 15.5px; line-height: 1.35; font-style: italic; opacity: .75; }
-.gift-form .cons-flower:disabled { opacity: .4; cursor: default; }
-.gift-skip { margin-top: 12px; min-height: 44px; padding: 0 16px; background: none; border: 0; color: #f4ecdf; opacity: .8; cursor: pointer; font: italic 500 18px/1 'Cormorant Garamond', Georgia, serif; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: rgba(244,236,223,.35); }
-.gift-skip:hover, .gift-skip:focus-visible { opacity: 1; }
-.gift-thanks { margin: 26px 0; }
 .cons-msg { min-height: 1.4em; margin: 16px 0 0; font-size: 17px; font-style: italic; color: #e9b8c0; opacity: 0; transition: opacity .5s ease; }
 .cons-msg.on { opacity: 1; }
 .cons-x {
@@ -358,6 +350,7 @@ function button(p) {
 // they are before the painting again (blink.js, index.js, tour.js).
 const blink = require('./blink');
 const doors = require('./doors');
+const giftask = require('./giftask');
 const GIFT_SLUG = 'the-hardest-gift-i-gave';
 const FEATHER_SVG = '<svg aria-hidden="true" width="16" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C12 4 6 9 5 19"/><path d="M20 4c0 7-5 12-12 13"/><path d="M5 19l-2 2"/></svg>';
 function giftButton(p) {
@@ -367,67 +360,10 @@ function giftButton(p) {
 	b.addEventListener('pointerdown', (e) => e.stopPropagation());
 	b.addEventListener('click', (e) => {
 		e.stopPropagation();
-		askGift();
+		// (first the question, answered or passed by: giftask.js)
+		giftask.ask({ api: 'api/gifts', close: true, done: () => blink.go(GIFT_SLUG, 'to-her-room') });   // (its own address, doors.js)
 	});
 	return b;
-}
-
-// Before her eyes are borrowed, one question, to answer or to pass by; either
-// way they go in. An answer is left for Muzammil alone (functions/api/gifts.js).
-const toHerRoom = () => blink.go(GIFT_SLUG, 'to-her-room');   // (its own address, doors.js)
-let giftLeft = false;   // (they have answered already: not asked twice)
-function askGift() {
-	if (giftLeft) { toHerRoom(); return; }
-	if (document.querySelector('.cons-ask')) return;
-	document.body.classList.add('cons-asking');
-	const wrap = el('div', 'cons-ask gift-ask');
-	wrap.setAttribute('role', 'dialog');
-	wrap.setAttribute('aria-modal', 'true');
-	wrap.setAttribute('aria-labelledby', 'gift-q');
-	const card = el('div', 'cons-card', `
-		<button type="button" class="cons-x" aria-label="Close, and stay in the gallery">×</button>
-		<span class="cons-kicker">Before you borrow her eyes</span>
-		<p class="cons-q" id="gift-q">What is the hardest gift<br>you have ever given?</p>
-		<form class="gift-form" autocomplete="off">
-			<textarea class="cons-in gift-in" rows="3" maxlength="600" aria-labelledby="gift-q" aria-describedby="gift-n" placeholder="One word is enough"></textarea>
-			<p class="gift-n" id="gift-n">No name is kept with it. Only Muzammil will read it.</p>
-			<button type="submit" class="cons-flower" disabled>${FEATHER_SVG}<span>Leave it here</span></button>
-			<button type="button" class="gift-skip">Enter without answering</button>
-		</form>`);
-	wrap.appendChild(card);
-	document.body.appendChild(wrap);
-	requestAnimationFrame(() => wrap.classList.add('on'));
-	const input = card.querySelector('textarea'), send = card.querySelector('[type=submit]');
-	const close = () => {
-		wrap.classList.remove('on');
-		document.body.classList.remove('cons-asking');
-		setTimeout(() => wrap.remove(), 600);
-		window.removeEventListener('keydown', onKey, true);
-	};
-	const onKey = (e) => {
-		e.stopPropagation();
-		if (e.key === 'Escape') close();
-		if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target === input && !send.disabled) card.querySelector('form').requestSubmit();
-	};
-	window.addEventListener('keydown', onKey, true);
-	['pointerdown', 'wheel', 'touchstart', 'touchmove'].forEach((t) => wrap.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
-	wrap.addEventListener('click', (e) => { e.stopPropagation(); });
-	card.querySelector('.cons-x').addEventListener('click', close);
-	input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
-	// (on a phone the keyboard would jump up over the question: they tap when they are ready)
-	if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) setTimeout(() => input.focus(), 350);
-	const goIn = () => { toHerRoom(); setTimeout(close, 700); };
-	card.querySelector('.gift-skip').addEventListener('click', goIn);
-	card.querySelector('form').addEventListener('submit', (e) => {
-		e.preventDefault();
-		const a = input.value.trim();
-		if (!a || giftLeft) return;
-		giftLeft = true;
-		// (whether or not it could be kept, the room is open to them)
-		try { fetch('api/gifts', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a }) }).catch(() => { /* never mind */ }); } catch (err) { /* never mind */ }
-		card.innerHTML = '<p class="cons-q gift-thanks" role="status">Thank you.<br>It will be kept gently.</p>';
-		setTimeout(goIn, 2200);
-	});
 }
 
 // "A Private Eulogy": no question. The painting's own words leave the

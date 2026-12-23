@@ -8,6 +8,7 @@ import { windowMaterial, SKY } from "./sky.js";
 import * as sound from "./sound.js";
 import { growVines } from "./vines.js";
 import blink from "../blink.js";
+import giftask from "../giftask.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -3151,11 +3152,11 @@ function adaptQuality() {
 // the fire's light on her things: usually a little out in the room; low among the logs when she kneels at it
 var FIREAT = [vec(0, 1.05, 1.05), vec(.05, .45, .5)];
 function frame(i) {
-  film.warm && !window.__still && adaptQuality(), filmTick(i), moveBird(i), fireU.uTime.value = i, shaftMat.uniforms.uTime.value = i, grade.uniforms.uTime.value = i;
+  film.warm && !film.held && !window.__still && adaptQuality(), filmTick(i), moveBird(i), fireU.uTime.value = i, shaftMat.uniforms.uTime.value = i, grade.uniforms.uTime.value = i;
   let f = .82 + .1 * Math.sin(i * 7.3) + .06 * Math.sin(i * 13.1 + 1.3) + .05 * Math.sin(i * 3.1); cr.intensity = 18 * (pov.fireBoost || 1) * f, cr.position.lerpVectors(FIREAT[0], FIREAT[1], pov.fireLow || 0), bakeU.flick.value = (f - .82) * .75;
   runPov(i), shaftMat.uniforms.uFade.value = MathUtils.smoothstep(camera.position.x, -2.2, .4) * (pov.shaft ?? 1);
   for (let e of billboards) { let t = e.getWorldPosition(new Vector3()); e.rotation.y = Math.atan2(camera.position.x - t.x, camera.position.z - t.z) - firePlace.rotation.y; }
-  if (!film.warm && !window.__still) return;   // the eyes are still shut: all the strength goes into getting the room ready
+  if ((!film.warm || film.held) && !window.__still) return;   // the eyes are still shut: all the strength goes into getting the room ready
   let q = ending.last, on = q ? q.k : 0; on < 1 && composer.render();
   if (on > 0) { let a = renderer.autoClear; renderer.setRenderTarget(null), renderer.autoClear = on >= 1, renderer.render(q.S, q.cam), renderer.autoClear = a, q.k = 0; }
 }
@@ -3165,11 +3166,18 @@ addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight, cam
 document.addEventListener("visibilitychange", () => { let c = sound.audio.ctx; c && (document.hidden ? c.suspend() : c.resume()); });
 // the visitor blinked in the gallery: the eyes are shut until the room is there, and then they open
 var viaBlink = blink.cameFrom("to-her-room"); blink.shut(4);
+// come by the room's own address: the question first (in the gallery they have met it already), and the room
+// gets ready behind it; the title and its feather after it
+var asking = viaBlink || giftask.asked() ? null : new Promise(done => {
+  let t = document.getElementById("title"); t.animate && t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).finished.then(a => { a.cancel(); }, () => { }), setTimeout(() => { answered || (t.style.visibility = "hidden"); }, 480); let answered = !1;
+  giftask.ask({ api: "../../api/gifts", bare: !0, touched: sound.unlock, done: () => { answered = !0, t.style.visibility = "", t.animate && t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease" }), setTimeout(done, 1500); } });
+});
+asking && asking.then(() => asking.over = !0);
 addEventListener("pageshow", i => { i.persisted && location.reload(); });
 var povReady = loadPov();
 filmUi(), film.on = window.__furn = !0, renderer.setAnimationLoop(() => (clock.update(), frame(clock.getElapsed())));
 (async () => {
   await povReady, await enterBeat(0), pov.local = 0, await settle(scene), film.warm = !0, await frameGap(), await frameGap();
   for (let t = performance.now(); film.fill < 1 && performance.now() - t < 1400;) await frameGap();   // (the feather fills, then the eyes open)
-  blink.open(), fillIn();
+  asking && !asking.over && (film.held = !0), await asking, film.held = !1, await frameGap(), blink.open(), fillIn();   // (nothing is drawn behind the question)
 })();
