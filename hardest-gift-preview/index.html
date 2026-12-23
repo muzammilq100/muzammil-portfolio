@@ -57,7 +57,11 @@
       #loader h1 { margin: 22px 0 0; font-weight: 500; font-size: clamp(15px, 1.7vw, 19px); letter-spacing: .42em; text-transform: uppercase; line-height: 1; color: #efe3cc; padding-left: .42em; }
       #loader p { margin: 14px 0 0; font-style: italic; font-size: clamp(16px, 1.9vw, 20px); line-height: 1.4; opacity: .82; }
       @media (prefers-reduced-motion: reduce) { #loader { transition: none; } }
+      /* back from a painting's own room by a blink: the eyes are still shut */
+      .returning, .returning body, .returning #loader { background: #020101; }
+      .returning #loader > * { visibility: hidden; }
     </style>
+    <script>try { if (sessionStorage.getItem('blink') === 'home-again') document.documentElement.classList.add('returning'); } catch (e) { /* the entrance, then */ }</script>
   </head>
   <body>
     <div id="loader" role="status" aria-live="polite">
@@ -73,6 +77,6 @@
         <a style="color:#e9cf9a" href="https://instagram.com/muzammil_qureshi">Instagram</a>.
       </p>
     </noscript>
-    <script src="app.js?v=b36b81ca60"></script>
+    <script src="app.js?v=a26c07be31"></script>
   </body>
 </html>
