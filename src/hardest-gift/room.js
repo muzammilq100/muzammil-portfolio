@@ -3089,7 +3089,7 @@ function filmUi() {
   // the letter in plain type, for whoever finds handwriting hard to read
   let text = el("div", "position:fixed;inset:0;z-index:8;display:none;overflow:auto;background:rgba(10,8,6,.94);color:#e9dcc0;font:18px/1.65 Georgia,serif;padding:76px 8% 60px"), inner = el("div", "max-width:34em;margin:0 auto;white-space:pre-line", LETTER), close = el("button", "position:fixed;top:14px;right:14px;height:44px;padding:0 14px;background:none;border:0;color:#e6d6b0;font:15px Georgia,serif;cursor:pointer", "Close"); text.append(inner, close), close.onclick = () => text.style.display = "none", film.text = text;
   let read = tool("Aa", "Read the letter as plain text", () => text.style.display = "block"); read.style.display = "none";
-  tool("Skip", "Skip to the next scene", skip), tool("\u266A", "Sound on or off", b => { sound.unlock(), sound.mute(!sound.audio.muted), b.style.opacity = sound.audio.muted ? .4 : 1, b.style.textDecoration = sound.audio.muted ? "line-through" : ""; });
+  tool("\u266A", "Sound on or off", b => { sound.unlock(), sound.mute(!sound.audio.muted), b.style.opacity = sound.audio.muted ? .4 : 1, b.style.textDecoration = sound.audio.muted ? "line-through" : ""; });
   document.body.append(pad, layer, link, tools, text);
   // home is a blink away: the eyes close here and open again before the painting
   for (let a of [go, link]) a.addEventListener("click", m => { if (m.metaKey || m.ctrlKey || m.shiftKey) return; m.preventDefault(), m.stopPropagation(), sound.hush(), blink.go("../../", "home-again", viaBlink && document.referrer.startsWith(location.origin)); });
