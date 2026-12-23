@@ -187,6 +187,11 @@ function uT(i, e, t) {
     g < a ? o = requestAnimationFrame(p) : t.onDone && t.onDone()
   }
   return {
+    /** the strokes of a text, in order, in the picture's own points (nothing is drawn) */
+    layout(b) {
+      let g = t.fixed || { mx: 0, my: 0 };
+      return h(b, i.width - 2 * g.mx).strokes.map(m => ({ pts: m.pts.map(x => [x[0] + g.mx, x[1] + g.my]), dot: m.dot }))
+    },
     write(b, g) {
       cancelAnimationFrame(o);
       let m = t.fixed ? i.width - 2 * t.fixed.mx : i.parentElement.clientWidth,

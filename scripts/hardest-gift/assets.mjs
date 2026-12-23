@@ -11,7 +11,7 @@ await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier
 const [, , STAGE, MODELS, TEX, OUT, ONLY] = process.argv, KTX = process.env.KTX || 'ktx';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ktx-')); let nTmp = 0; const cache = new Map();
-/** kind: 'color' (small, for stone, wood, cloth), 'fine' (skin, feathers, letters), 'data' (normals, roughness), 'light' */
+/** kind: 'color' (small, for stone, wood, cloth), 'fine' (skin, letters), 'data' (normals, roughness), 'light' */
 async function ktx2(bytes, size, kind) {
 	const key = kind + size + ':' + bytes.length + ':' + Buffer.from(bytes.slice(200, 1200)).toString('base64'); if (cache.has(key)) return cache.get(key);
 	const a = path.join(tmp, nTmp++ + '.png'), b = a.replace('.png', '.ktx2'); let im = sharp(bytes); const md = await im.metadata(), s = Math.min(1, size / Math.max(md.width, md.height)), w = Math.max(4, Math.round(md.width * s / 4) * 4), h = Math.max(4, Math.round(md.height * s / 4) * 4);
@@ -55,9 +55,9 @@ for (const [dir, big] of TIERS) {
 	}
 	if (want('extras')) { const d = await io.read(STAGE + '/out/extras_raw.glb'); await pictures(d, big ? 1024 : 512, (s) => [/normal/i.test(s) ? 'data' : /metallic|occlusion/i.test(s) ? 'data' : 'color']); await pack(d, `${OUT}/${dir}/extras.glb`, { quantizeTexcoord: 14 }); }
 	if (want('robin')) { const d = await io.read(MODELS + '/robin.glb'); await d.transform(weld(), resample()); cut(d, () => true, 10000, .02); await pictures(d, big ? 1024 : 512, (s) => [/normal/i.test(s) ? 'data' : 'fine']); await pack(d, `${OUT}/${dir}/robin.glb`); }
-	if (want('her')) { const d = await io.read(MODELS + '/her_gown.glb'); await d.transform(weld()); cut(d, (m, p) => p.getMaterial()?.getName() === 'Material', big ? 16000 : 8000, .01); cut(d, (m, p) => p.getMaterial()?.getName() !== 'Material', big ? 45000 : 26000, .003); await pictures(d, big ? 2048 : 1024, (s) => [/normal|metallic/i.test(s) ? 'data' : 'fine']); await pack(d, `${OUT}/${dir}/her.glb`); }
+	if (!big && want('her')) {   // she is only seen through the window, so one size is enough
+		 const d = await io.read(MODELS + '/her_gown.glb'); await d.transform(weld()); cut(d, (m, p) => p.getMaterial()?.getName() === 'Material', 8000, .01); cut(d, (m, p) => p.getMaterial()?.getName() !== 'Material', 26000, .003); await pictures(d, 1024, (s) => [/normal|metallic/i.test(s) ? 'data' : 'fine']); await pack(d, `${OUT}/${dir}/her.glb`); }
 	if (want('hands')) { const d = await io.read(MODELS + '/hands.glb'); await pictures(d, big ? 1024 : 1024, (s) => [/normal|metallic/i.test(s) ? 'data' : 'fine', /base/i.test(s) ? 1024 : big ? 1024 : 512]); await pack(d, `${OUT}/${dir}/hands.glb`); }
-	if (want('feathers')) { const d = await io.read(MODELS + '/feathers.glb'); await pictures(d, big ? 512 : 256, () => ['fine']); await pack(d, `${OUT}/${dir}/feathers.glb`); }
 	// the stone and plank pictures laid on the walls and floor
 	if (want('tex')) for (const f of ['medieval_blocks_03', 'large_sandstone_blocks_01', 'grey_plaster_02', 'brown_planks_09']) for (const k of ['diff', 'arm', ...(/sandstone/.test(f) ? ['nor_gl'] : [])]) {
 		const o = `${OUT}/${big ? 'tex' : 'tex_l'}/${f}_${k}.ktx2`; fs.mkdirSync(path.dirname(o), { recursive: true }); fs.writeFileSync(o, await ktx2(fs.readFileSync(`${TEX}/${f}_${k}.jpg`), k === 'diff' ? (big ? 2048 : 1024) : big ? 1024 : 512, k === 'nor_gl' ? 'data' : 'color')); console.log(path.relative(OUT, o), (fs.statSync(o).size / 1e6).toFixed(2) + ' MB');

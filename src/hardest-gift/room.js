@@ -1,4 +1,4 @@
-import { Float32BufferAttribute, HemisphereLight, Frustum, Sphere, MathUtils, Group, Vector3, Quaternion, Euler, Matrix4, WebGLRenderer, PCFShadowMap, ACESFilmicToneMapping, Scene, Color, FogExp2, PerspectiveCamera, TextureLoader, Texture, RepeatWrapping, SRGBColorSpace, MeshStandardMaterial, Mesh, PlaneGeometry, CatmullRomCurve3, TubeGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, Shape, Path, BoxGeometry, ShaderMaterial, Vector4, DoubleSide, SpotLight, CircleGeometry, AdditiveBlending, BufferGeometry, BufferAttribute, Points, PointLight, CanvasTexture, SpriteMaterial, Sprite, MeshBasicMaterial, Box3, AnimationMixer, Vector2, FrontSide, NoColorSpace, Raycaster, DirectionalLight, Matrix3, ShapeGeometry, BackSide, IcosahedronGeometry, CubicBezierCurve3, MeshPhysicalMaterial, Timer, DefaultLoadingManager } from "three";
+import { LinearFilter, Float32BufferAttribute, HemisphereLight, Frustum, Sphere, MathUtils, Group, Vector3, Quaternion, Euler, Matrix4, WebGLRenderer, PCFShadowMap, ACESFilmicToneMapping, Scene, Color, FogExp2, PerspectiveCamera, TextureLoader, Texture, RepeatWrapping, SRGBColorSpace, MeshStandardMaterial, Mesh, PlaneGeometry, CatmullRomCurve3, TubeGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, Shape, Path, BoxGeometry, ShaderMaterial, Vector4, DoubleSide, SpotLight, CircleGeometry, AdditiveBlending, BufferGeometry, BufferAttribute, Points, PointLight, CanvasTexture, SpriteMaterial, Sprite, MeshBasicMaterial, Box3, AnimationMixer, Vector2, FrontSide, NoColorSpace, Raycaster, DirectionalLight, Matrix3, ShapeGeometry, BackSide, IcosahedronGeometry, CubicBezierCurve3, MeshPhysicalMaterial, Timer, DefaultLoadingManager } from "three";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { handwrite } from "./handwriting.js";
 import { LETTER } from "./letter.js";
@@ -6,6 +6,7 @@ import { WebGLRenderTarget, HalfFloatType, LoadingManager } from "three";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { windowMaterial, SKY } from "./sky.js";
 import * as sound from "./sound.js";
+import { growVines } from "./vines.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -373,7 +374,7 @@ var her = {
     }
   },
   loadHer = async () => {
-    let i = await gltf.loadAsync(MODELS + "her.glb"),
+    let i = await gltf.loadAsync("./models_l/her.glb"),   // seen only from outside, through the window
       e = new Group();
     e.add(i.scene), scene.add(e), e.visible = !1, i.scene.traverse(t => {
       t.isMesh && (t.frustumCulled = !1, t.material && (t.material.side = DoubleSide, t.material.normalScale && t.material.normalScale.setScalar(.35), t.material.metalness = 0, t.material.roughness = Math.max(t.material.roughness ?? 0.8, 0.7))), t.isBone && (her.bones[t.name] = t);
@@ -573,6 +574,10 @@ function birdSeen() {
   birdFrustum.setFromProjectionMatrix(birdM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), birdBall.center.copy(bird.cage.c), birdBall.radius = .34;
   return birdFrustum.intersectsSphere(birdBall);
 }
+// joints moved by hand are put back before the recorded movement is laid on again
+var HANDMADE = ["Head_011", "Neck_2_010", "Neck_1_01", "Spine_2_00", "Spine_1_09", "R_Humerus_0111"];
+function birdRest() { bird.kept && bird.kept.forEach(([b, q]) => b.quaternion.copy(q)); }
+function birdKeep() { bird.kept || (bird.kept = HANDMADE.map(n => [bird.root.getObjectByName(n), new Quaternion()])); bird.kept.forEach(([b, q]) => q.copy(b.quaternion)); }
 function moveBird(i) {
   // nothing of the robin is drawn, or even moved, while he is out of the picture
   if (!bird.ready) return;
@@ -582,7 +587,7 @@ function moveBird(i) {
     let m = bird.ov(i);
     for (let [_, v] of Object.entries(bird.acts)) v.setEffectiveWeight(_ === m.clip ? 1 : 0);
     let x = bird.acts[m.clip];
-    if (x && (x.time = m.ct % x.getClip().duration), bird.mixer.update(0), bird.root.position.copy(m.pos), bird.root.rotation.y = m.look, bird.root.scale.setScalar(1), bird.root.updateMatrixWorld(!0), m.y !== null && bird.feet && bird.feet.length) {
+    if (x && (x.time = m.ct % x.getClip().duration), birdRest(), bird.mixer.update(0), birdKeep(), bird.root.position.copy(m.pos), bird.root.rotation.y = m.look, bird.root.scale.setScalar(1), bird.root.updateMatrixWorld(!0), m.y !== null && bird.feet && bird.feet.length) {
       let _ = 1 / 0,
         v = new Vector3();
       for (let M of bird.feet) _ = Math.min(_, M.getWorldPosition(v).y);
@@ -603,7 +608,7 @@ function moveBird(i) {
   let c = bird.acts[r[1]];
   c && (c.time = n * r[4] % c.getClip().duration);
   let l = bird.acts[a[1]];
-  l && a[1] !== r[1] && (l.time = Math.min(l.time, l.getClip().duration - 0.01)), bird.mixer.update(0);
+  l && a[1] !== r[1] && (l.time = Math.min(l.time, l.getClip().duration - 0.01)), birdRest(), bird.mixer.update(0), birdKeep();
   let h = Bv(a[2]),
     d = Bv(r[2]),
     u = r[1] === "Walk" || r[1] === "Fly",
@@ -932,10 +937,7 @@ function liveLights(i, e, t = 1.5) {
   let n = pov.live;
   n && (i === "day" ? (n.hemi.color.set(14673648), n.hemi.groundColor.set(3811868), n.hemi.intensity = 0.95, n.key.color.set(16768176), n.key.intensity = 2.2, n.key.position.set(-6, 4, 1), n.warm.intensity = 0) : (n.hemi.color.set(3820134), n.hemi.groundColor.set(1182728), n.hemi.intensity = 0.55, n.key.color.set(9414870), n.key.intensity = 0.55, n.key.position.set(-6, 4, 1), n.warm.intensity = e ? t : 0, e && n.warm.position.set(...e)));
 }
-function E2(i, e, t) {
-  pov.hold.push(t.clone());
-}
-function hand(i, e, t, n, s, r, a = 1, o = 1, c, l) {
+function hand(i, e, t, n, s, r, a = 1, o = 1, c, l, more) {
   pov.hw[i] = {
     kind: e,
     pose: t,
@@ -945,7 +947,8 @@ function hand(i, e, t, n, s, r, a = 1, o = 1, c, l) {
     reach: a,
     close: o,
     swing: c,
-    extra: l
+    extra: l,
+    ...more
   };
 }
 pov.hw = {};
@@ -964,46 +967,15 @@ function placeHands(i) {
     a.y = 0, a.lengthSq() < 1e-6 && a.set(0, 0, -1), a.normalize();
     let o = new Vector3().crossVectors(a, vec(0, 1, 0)).normalize(),
       l = i.clone().addScaledVector(o, t === "R" ? 0.17 : -0.17).add(vec(0, -0.24, 0)).addScaledVector(a, -0.04).clone().add(vec(0, -0.27, 0)).lerp(n.at, 0.22);
-    if (e.place(t, n.at.clone().add(r), n.f, n.pl, n.kind, l, n.swing ?? 0.85), s.anchor.visible = !0, !pov.beat.letter && !pov.beat.handsShow) {
-      let h = s.B.hand.getWorldPosition(vec(0, 0, 0)).addScaledVector(s.armDir.clone().applyQuaternion(s.anchor.quaternion), 0.115);
-      pov.hold.push(h);
-    }
+    e.place(t, n.at.clone().add(r), n.f, n.pl, n.kind, n.elbow || l, n.swing ?? 0.85), s.anchor.visible = !0;
+    // forearm, elbow, and a shoulder just behind the picture
+    let q = s.anchor.quaternion, w = s.wristL.clone().applyQuaternion(q).add(s.anchor.position), d = s.armDir.clone().applyQuaternion(q), look = pov.lookDir || a, S = i.clone().addScaledVector(o, t === "R" ? .2 : -.2).add(vec(0, -.24, 0)).addScaledVector(look, -.12), E, A = w.clone().addScaledVector(d, .055);
+    // the wrist bends: the forearm leans from the line of the hand towards her own shoulder
+    if (n.bend) d = d.lerp(S.clone().sub(w).normalize(), n.bend * .6).normalize();
+    E = w.clone().addScaledVector(d, n.fore || .25), s.anchor.worldToLocal(s.arm.uA0.value.copy(A)), s.arm.uDir.value.copy(s.arm.uA0.value).negate().add(s.anchor.worldToLocal(E.clone())).normalize();
+    s.anchor.worldToLocal(s.arm.uElbow.value.copy(E)), s.anchor.worldToLocal(s.arm.uEnd.value.copy(S));
   }
 }
-pov.hold = [], pov.pitch = 0;
-function keepWristsOut() {
-  if (!pov.hold.length) return pov.gf = null, 0;
-  camera.updateMatrixWorld(!0);
-  let i = camera.matrixWorldInverse,
-    e = camera.aspect,
-    t = MathUtils.degToRad(camera.fov) / 2;
-  for (let a of pov.hold) {
-    let o = a.clone().applyMatrix4(i);
-    if (o.z > -0.02) continue;
-    let c = Math.atan(Math.abs(o.x) / -o.z),
-      l = Math.atan(Math.abs(o.y) / -o.z),
-      h = Math.max(l / 1.14, Math.atan(Math.tan(c / 1.14) / e));
-    t = Math.min(t, h);
-  }
-  let n = MathUtils.degToRad(8),
-    s = Math.min(camera.fov, MathUtils.radToDeg(Math.max(n, t) * 2));
-  pov.gf = window.__still || pov.gf == null ? s : pov.gf + (s - pov.gf) * 0.18, pov.gf < camera.fov - 0.01 && (camera.fov = pov.gf, camera.updateProjectionMatrix());
-  let r = new Vector3();
-  for (let a = 0; a < 12; a++) {
-    camera.updateMatrixWorld(!0);
-    let o = null;
-    for (let l of pov.hold) if (r.copy(l).project(camera), r.z < 1 && Math.abs(r.x) < 1.12 && Math.abs(r.y) < 1.12) {
-      o = r.clone();
-      break;
-    }
-    if (!o) break;
-    let c = 0.04;
-    Math.abs(o.x) > Math.abs(o.y) ? camera.rotateY(Math.sign(o.x || 1) * c) : camera.rotateX(-Math.sign(o.y || -1) * c);
-  }
-  return pov.hold = [], 0;
-}
-pov.req = {};
-pov.grips = {}, pov.lastGrip = {};
 var vec = (i, e, t) => new Vector3(i, e, t);
 function W0(i) {
   i.updateMatrixWorld(!0);
@@ -1026,18 +998,98 @@ function cupShape(cup, mesh) {
   mesh.material.side = old;
   cup.level = o => { let v = Math.pow(Math.min(1, Math.max(0, o)), .8), f = v * 12, k = Math.min(11, Math.floor(f)); return { y: y0 + (y1 - y0) * v, r: MathUtils.lerp(lut[k], lut[k + 1], f - k) + .0006 }; };
 }
-/** the saffron sleeve of her dress, from the wrist up */
+/** the saffron sleeve of her dress. It follows her forearm, bends at the elbow and runs on to a shoulder
+    beside and below her own eyes, so its far end is always behind the picture, however far she reaches. */
 function addSleeve(h) {
-  let L = .36, N = 26, R = 30, pos = [], uv = [], idx = [], q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), h.armDir), a0 = h.wristL.clone().addScaledVector(h.armDir, .07), sd = h.side === "R" ? 0 : 2.1, v = new Vector3();
+  let N = PHONE ? 52 : 72, R = PHONE ? 36 : 48, pos = [], uv = [], idx = [];
   for (let i = 0; i <= N; i++) for (let j = 0; j <= R; j++) {
-    let s = i / N, t = j / R * Math.PI * 2, cuff = Math.exp(-(((s - .055) / .05) ** 2)), r = .046 + .022 * MathUtils.smoothstep(s, .03, .5) + .012 * s - .003 * cuff;
-    r *= 1 + (.07 * Math.sin(t * 5 + s * 9 + sd) + .05 * Math.sin(t * 8 - s * 21 + sd * 2) + .04 * Math.sin(t * 3 + s * 34)) * MathUtils.smoothstep(s, .05, .3), i === 0 && (r *= .93);
-    v.set(Math.cos(t) * r * 1.08, s * L - (i === 0 ? -.004 : 0), Math.sin(t) * r * .92 - .012 * s).applyQuaternion(q).add(a0), pos.push(v.x, v.y, v.z), uv.push(j / R * 2, s * 3);
-    i < N && j < R && idx.push(i * (R + 1) + j, (i + 1) * (R + 1) + j, i * (R + 1) + j + 1, i * (R + 1) + j + 1, (i + 1) * (R + 1) + j, (i + 1) * (R + 1) + j + 1);
+    // position.x: along the sleeve (closer together at the cuff); position.y: round it
+    pos.push(Math.pow(i / N, 1.35), j / R * Math.PI * 2, 0), uv.push(j / R, i / N);
+    i < N && j < R && idx.push(i * (R + 1) + j, i * (R + 1) + j + 1, (i + 1) * (R + 1) + j, i * (R + 1) + j + 1, (i + 1) * (R + 1) + j + 1, (i + 1) * (R + 1) + j);
   }
-  let g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)), g.setAttribute("uv", new Float32BufferAttribute(uv, 2)), g.setIndex(idx), g.computeVertexNormals();
-  let c = new TextureLoader().load("./tex/fabric_her.jpg"); c.wrapS = c.wrapT = RepeatWrapping, c.colorSpace = SRGBColorSpace;
-  let m = new Mesh(g, new MeshStandardMaterial({ color: 14654512, roughness: .82, side: DoubleSide, bumpMap: c, bumpScale: 1.2 })); m.userData.sleeve = !0, m.frustumCulled = !1, h.anchor.add(m);
+  let g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)), g.setAttribute("normal", new Float32BufferAttribute(new Float32Array(pos.length), 3)), g.setAttribute("uv", new Float32BufferAttribute(uv, 2)), g.setIndex(idx);
+  let U = h.arm = { uA0: { value: h.wristL.clone().addScaledVector(h.armDir, .06) }, uDir: { value: h.armDir.clone() }, uElbow: { value: h.wristL.clone().addScaledVector(h.armDir, .25) }, uEnd: { value: h.wristL.clone().addScaledVector(h.armDir, .8) }, uSeed: { value: h.side === "R" ? 0 : 2.1 } };
+  let m = new Mesh(g, new MeshStandardMaterial({ color: 14258218, roughness: .86, side: DoubleSide }));
+  m.material.onBeforeCompile = c => {
+    Object.assign(c.uniforms, U);
+    c.vertexShader = c.vertexShader.replace("#include <common>", `#include <common>
+      uniform vec3 uA0, uDir, uElbow, uEnd; uniform float uSeed; varying vec2 vCl;
+      vec3 along(float s) {                       // cuff to elbow, a soft bend, elbow to shoulder
+        float e = .4, w = .13; vec3 a = mix(uA0, uElbow, min(s, e) / e), b = mix(uElbow, uEnd, (max(s, e) - e) / (1. - e));
+        if (s < e - w) return a; if (s > e + w) return b;
+        float t = (s - e + w) / (2. * w); vec3 p = mix(uA0, uElbow, (e - w) / e), q = mix(uElbow, uEnd, w / (1. - e)); return mix(mix(p, uElbow, t), mix(uElbow, q, t), t); }
+      float girth(float s, float a, float len) {
+        float d = s * len, cuff = exp(-pow((d - .012) / .009, 2.)), r = .0365 + .030 * smoothstep(.012, .2, d) + .012 * smoothstep(.2, .5, d);
+        float on = smoothstep(.014, .07, d);
+        // gathers at the cuff, long soft folds along the arm, and the cloth bunched where the elbow bends
+        r *= 1. + .055 * sin(a * 15. + uSeed + 2. * sin(d * 21.)) * exp(-d * 24.) * smoothstep(.008, .03, d) + on * (.050 * sin(a * 3. + d * 17. + uSeed) + .032 * sin(a * 5. - d * 26. + uSeed * 2.) + .020 * sin(a * 2. + d * 58. + 3. * sin(a + uSeed)));
+        return r - .0022 * cuff - .004 * (1. - smoothstep(0., .004, d)); }
+      vec3 onSleeve(float s, float a, float len) {
+        vec3 c = along(s), T = normalize(along(min(1., s + .012)) - along(max(0., s - .012))), v = cross(uDir, T); float k = 1. + dot(uDir, T);
+        vec3 n0 = normalize(abs(uDir.y) < .9 ? cross(uDir, vec3(0., 1., 0.)) : cross(uDir, vec3(1., 0., 0.))), b0 = cross(uDir, n0), n = n0 + cross(v, n0) + cross(v, cross(v, n0)) / max(k, .05), b = b0 + cross(v, b0) + cross(v, cross(v, b0)) / max(k, .05);
+        return c + (normalize(n) * cos(a) + normalize(b) * sin(a) * .92) * girth(s, a, len); }`)
+      .replace("#include <beginnormal_vertex>", `float sLen = distance(uA0, uElbow) + distance(uElbow, uEnd); vec3 sP = onSleeve(position.x, position.y, sLen), sX = onSleeve(position.x + .006, position.y, sLen) - sP, sY = onSleeve(position.x, position.y + .05, sLen) - sP;
+        vec3 objectNormal = normalize(cross(sY, sX)); vCl = vec2(position.y * .06, position.x * sLen);`)
+      .replace("#include <begin_vertex>", "vec3 transformed = sP;");
+    c.fragmentShader = c.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vCl;").replace("#include <color_fragment>", `#include <color_fragment>
+      { vec2 q = vCl * 1150.; float near = clamp(1.6 - fwidth(q.y), 0., 1.);                 // the weave, only where it is close enough to be seen
+        diffuseColor.rgb *= 1. + near * (.10 * sin(q.x) * sin(q.y) + .05 * sin(q.y * .5 + sin(q.x * .13) * 2.));
+        diffuseColor.rgb *= gl_FrontFacing ? 1. : .28; diffuseColor.rgb *= .8 + .2 * smoothstep(.0, .02, vCl.y); }`);
+  };
+  m.material.customProgramCacheKey = () => "sleeve", m.userData.sleeve = !0, m.frustumCulled = !1, h.anchor.add(m);
+  // the bare arm goes only a little way into the sleeve
+  h.root.traverse(o => { if (!o.isMesh || !o.geometry.index) return; let G = o.geometry = o.geometry.clone(), P = G.attributes.position, I = G.index.array, keep = [], far = new Uint8Array(P.count), v = new Vector3();
+    for (let i = 0; i < P.count; i++) o.getVertexPosition(i, v), h.anchor.worldToLocal(o.localToWorld(v)), far[i] = v.sub(h.wristL).dot(h.armDir) > .1 ? 1 : 0;
+    for (let i = 0; i < I.length; i += 3) far[I[i]] && far[I[i + 1]] && far[I[i + 2]] || keep.push(I[i], I[i + 1], I[i + 2]); G.setIndex(keep); });
+}
+/** her own lap as she looks down from the sofa: the saffron dress over her knees, falling to the floor in folds.
+    It takes the place of the old throw, whose cloth was too coarse to be seen from so near. */
+function buildLap(i) {
+  let NX = PHONE ? 72 : 110, NS = PHONE ? 70 : 110, sofa = i.sitY - .03, L1 = .54, R = .07, La = L1 + R * Math.PI / 2, L = La + .36, z0 = -1.27, yT = sofa + .158, pos = [], col = [], uv = [], idx = [], S = MathUtils.smoothstep;
+  // two lines of cloth, from hip to hem: over a leg, and lying flat on the seat beside it; the dress goes from one to the other
+  let path = (s, y0, l, r) => { let a0 = r * Math.PI / 2; if (s < l) return [z0 - s, y0, 0]; if (s < l + a0) { let a = (s - l) / r; return [z0 - l - r * Math.sin(a), y0 - r * (1 - Math.cos(a)), a]; } let d = s - l - a0; return [z0 - l - r - .22 * d * d, y0 - r - d, Math.PI / 2]; };
+  let crease = v => { v = .5 + .5 * Math.sin(v); return v * v * (3 - 2 * v) - .5 + .35 * v ** 6; };
+  let at = (q, s) => {
+    let fall = S(s, L1 - .02, L), x = q * (.33 + .12 * fall), u = Math.abs(x + .008 * Math.sin(s * 9)), w = .098 + .014 * S(s, .1, L1), W = S(u, w + .01, w + .16) * (1 - .45 * S(s, La, L)), A = path(s, yT, L1, R), B = path(s, yT - .148, L1 - .045, .055), z = A[0] + (B[0] - A[0]) * W, y = A[1] + (B[1] - A[1]) * W, a = A[2] + (B[2] - A[2]) * W, lap = 1 - S(s, L1 - .08, L1 + .06);
+    // between the knees it sags; over them it is drawn into long soft creases; below them it falls in deep folds
+    let h = -(.050 - .024 * S(s, .1, L1)) * (u < w ? .5 + .5 * Math.cos(Math.PI * u / w) : 0) * (1 - .55 * fall);
+    h += .017 * crease(x * 46 + 1.7 * Math.sin(x * 11 + 1.3) + 1.2 * Math.sin(s * 3 + x * 5)) * S(s, L1 - .02, La + .16) * (1 - .5 * W);
+    h += lap * (.0062 * crease(s * 44 + u * 52 + 2.2 * Math.sin(x * 13 + 2) + 1.4 * Math.sin(s * 9)) * S(u, w * .2, w * .9) + .0042 * crease(s * 70 - x * 66 + 2.6 * Math.sin(s * 13 + x * 6)) + .0052 * crease(x * 78 + 2.4 * Math.sin(s * 8 + x * 9)) * (.35 + .65 * S(s, .1, .5)));
+    return [-.15 + x, y + h * Math.cos(a), z - h * Math.sin(a), h - .012 * W, fall];
+  };
+  for (let n = 0; n <= NS; n++) for (let j = 0; j <= NX; j++) { let s = L * n / NS, q = j / NX * 2 - 1, p = at(q, s), g = .74 * MathUtils.clamp(1.03 + p[3] * (8 + 4 * p[4]), .56, 1.1); pos.push(p[0], p[1], p[2]), col.push(g, g * (.86 + .14 * g), g * (.7 + .3 * g)), uv.push(p[0], s);
+    n < NS && j < NX && idx.push(n * (NX + 1) + j, n * (NX + 1) + j + 1, (n + 1) * (NX + 1) + j, n * (NX + 1) + j + 1, (n + 1) * (NX + 1) + j + 1, (n + 1) * (NX + 1) + j); }
+  let g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)), g.setAttribute("color", new Float32BufferAttribute(col, 3)), g.setAttribute("uv", new Float32BufferAttribute(uv, 2)), g.setIndex(idx), g.computeVertexNormals();
+  let m = i.lap = new Mesh(g, new MeshStandardMaterial({ color: 14258218, roughness: .86, side: DoubleSide, vertexColors: !0 }));
+  m.material.onBeforeCompile = c => { c.vertexShader = c.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vCl;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCl = uv;"), c.fragmentShader = c.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vCl;").replace("#include <color_fragment>", `#include <color_fragment>
+      { vec2 q = vCl * 1150.; float near = clamp(1.6 - fwidth(q.y), 0., 1.); diffuseColor.rgb *= 1. + near * (.10 * sin(q.x) * sin(q.y) + .05 * sin(q.y * .5 + sin(q.x * .13) * 2.)); }`); };
+  m.material.customProgramCacheKey = () => "lap", m.visible = !1, scene.add(m), i.throw = [], pov.room.traverse(n => { n.isMesh && /^plain_V40_8/.test(n.name) && i.throw.push(n); });
+}
+/** the cage's doorway. The bars inside it are cut away (between two uprights and two rails of the cage
+    itself, so its edge is made of whole bars) and hang on the door instead, which is one piece on a hinge. */
+var DOORWAY = { x: -4.474, z0: -.0685, z1: .0825, y0: .7695, y1: .9915 };
+function buildCageDoor(i) {
+  let D = DOORWAY, w = D.z1 - D.z0 - .0044, h = D.y1 - D.y0 - .0052;
+  bakeU.cut0.value.set(D.x - .008, D.y0 + .0017, D.z0 + .0017), bakeU.cut1.value.set(D.x + .008, D.y1 - .0017, D.z1 - .0017);
+  let src = null; pov.room.traverse(n => { n.isMesh && /^plain_V40_0/.test(n.name) && (src = n); });
+  let pos = [], idx = [], bar = (a, b, r = .0015) => {
+    let A = vec(...a), T = vec(...b).sub(A), q = new Quaternion().setFromUnitVectors(vec(0, 1, 0), T.clone().normalize()), k = pos.length / 3;
+    for (let e = 0; e < 2; e++) for (let j = 0; j < 8; j++) { let v = vec(Math.cos(j * Math.PI / 4) * r, 0, Math.sin(j * Math.PI / 4) * r).applyQuaternion(q).add(A).addScaledVector(T, e); pos.push(v.x, v.y, v.z); }
+    for (let j = 0; j < 8; j++) { let n = (j + 1) % 8; idx.push(k + j, k + 8 + j, k + n, k + n, k + 8 + j, k + 8 + n); }
+  };
+  bar([0, 0, 0], [0, h, 0], .0021), bar([0, 0, w], [0, h, w], .0021), bar([0, 0, 0], [0, 0, w], .0019), bar([0, h, 0], [0, h, w], .0019), bar([.002, .086, 0], [.002, .086, w]), bar([.002, .159, 0], [.002, .159, w]);
+  for (let k = 1; k < 13; k++) bar([0, 0, w * k / 13], [0, h, w * k / 13], .0013);
+  for (let k = 0; k < 14; k++) { let a = k / 14 * Math.PI * 2, b = (k + 1) / 14 * Math.PI * 2; bar([.0055, .086 + .0085 * Math.sin(a), w + .0075 * Math.cos(a) - .004], [.0055, .086 + .0085 * Math.sin(b), w + .0075 * Math.cos(b) - .004], .0013); }
+  for (let y of [.03, h - .03]) bar([0, y - .006, 0], [0, y + .006, 0], .0034);
+  let g = new BufferGeometry(), n = pos.length / 3; g.setAttribute("position", new Float32BufferAttribute(pos, 3)), g.setIndex(idx), g.computeVertexNormals();
+  // the same metal in the same light as the cage: its baked light is taken from the bars that were cut away
+  for (let k in src.geometry.attributes) { if (k === "position" || k === "normal") continue; let A = src.geometry.attributes[k], P = src.geometry.attributes.position, m = [0, 0, 0, 0], c = 0, v = new Vector3(), G = ["getX", "getY", "getZ", "getW"], out = new Float32Array(n * A.itemSize);
+    for (let q = 0; q < P.count; q++) { v.fromBufferAttribute(P, q).applyMatrix4(src.matrixWorld); if (v.x > -4.482 && v.x < -4.466) { c++; for (let z = 0; z < A.itemSize; z++) m[z] += A[G[z]](q); } }
+    for (let q = 0; q < n; q++) for (let z = 0; z < A.itemSize; z++) out[q * A.itemSize + z] = m[z] / Math.max(1, c) * (/^_(day|night)/.test(k) && z < 3 ? .86 + .22 * Math.sin(q * 1.7) ** 2 : 1);
+    g.setAttribute(k, new Float32BufferAttribute(out, A.itemSize)); }
+  let M = new Group(), d = new Mesh(g, src.material.clone()); d.material.onBeforeCompile = (r, x) => { src.material.onBeforeCompile(r, x), r.uniforms.uCut0 = r.uniforms.uCut1 = { value: new Vector3(9, 9, 9) }; }, d.material.customProgramCacheKey = src.material.customProgramCacheKey, d.material.side = DoubleSide;
+  M.position.set(D.x, D.y0 + .0026, D.z0 + .0022), M.add(d), scene.add(M);
+  i.door = { piv: M, w, h, latchLocal: vec(.0075, .086, w - .002) };
 }
 function buildProps() {
   let i = pov.p = {};
@@ -1552,7 +1604,7 @@ float burnD(){ float n = vn(vOP * 60.0) * 0.6 + vn(vOP * 150.0) * 0.4; return n 
   }
   {
     let [p, b] = letterSheet.size,
-      g = new PlaneGeometry(p, b, 70, 100);
+      g = new PlaneGeometry(p, b, FALL.W, FALL.H);
     g.rotateX(-Math.PI / 2);
     let m = letterSheet.sig || {
         love: [0.55, 0.84, 0.06, 0.02],
@@ -1578,7 +1630,8 @@ float burnD(){ float n = vn(vOP * 60.0) * 0.6 + vn(vOP * 150.0) * 0.4; return n 
         },
         uLo: {
           value: 0
-        }
+        },
+        uOver: { value: 0 }
       },
       M = `
 uniform float uTh; uniform float uT; uniform vec4 uM; uniform vec4 uL; uniform float uAR; uniform float uLo;
@@ -1599,12 +1652,12 @@ float burnField(vec2 uvv){ vec2 q = vec2(uvv.x, (1.0 - uvv.y) * uAR);
     S.onBeforeCompile = R => {
       Object.assign(R.uniforms, v), R.vertexShader = R.vertexShader.replace("#include <common>", `#include <common>
 ` + M + `
-varying vec2 vBU;`).replace("#include <begin_vertex>", `#include <begin_vertex>
+varying vec2 vBU; uniform float uOver;`).replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z -= uOver * gl_Position.w;   // small twigs of the log do not come through the paper").replace("#include <begin_vertex>", `#include <begin_vertex>
   vBU = uv; float e0 = burnField(uv) - uTh;
   // paper curls up as the flame reaches it, the blackened edge lifting and twisting
   float lift = smoothstep(-0.045, 0.03, e0); float cr = bn(uv * vec2(16.0, 22.0) + 3.0);
-  transformed.y += lift * lift * (0.005 + 0.016 * cr) + smoothstep(0.0, 0.06, e0) * 0.005 * (bn(uv * vec2(34.0, 48.0)) - 0.3);
-  transformed.xz *= 1.0 - 0.045 * lift;`), R.fragmentShader = R.fragmentShader.replace("#include <common>", `#include <common>
+  float ahead = smoothstep(-0.2, 0.0, e0) * step(uTh, 5.0), big = bn(uv * vec2(4.0, 6.0) + 7.0);
+  transformed += objectNormal * (ahead * ahead * (0.004 + 0.020 * big) + lift * lift * (0.006 + 0.022 * cr) + smoothstep(0.0, 0.06, e0) * 0.006 * (bn(uv * vec2(34.0, 48.0)) - 0.3));`), R.fragmentShader = R.fragmentShader.replace("#include <common>", `#include <common>
 ` + M + `
 varying vec2 vBU;`).replace("#include <map_fragment>", `#include <map_fragment>
   float e = burnField(vBU) - uTh;
@@ -1613,6 +1666,9 @@ varying vec2 vBU;`).replace("#include <map_fragment>", `#include <map_fragment>
   float crumble = smoothstep(0.018, 0.14, e + (n1 - 0.5) * 0.04);
   if (n1 * 0.75 + n2 * 0.25 < crumble * 1.1 - 0.06) discard;
   float ink = 1.0 - smoothstep(0.05, 0.2, dot(diffuseColor.rgb, vec3(0.33)));
+  // the folds of the envelope, and the light catching the paper where it has begun to buckle
+  diffuseColor.rgb *= 1.0 - 0.10 * exp(-pow((vBU.y - 0.655) / 0.0035, 2.0)) - 0.10 * exp(-pow((vBU.y - 0.305) / 0.0035, 2.0));
+  { float buck = smoothstep(-0.2, -0.02, e) * step(uTh, 5.0); diffuseColor.rgb *= 1.0 + buck * 0.5 * (bn(vBU * vec2(9.0, 13.0)) - 0.55); }
   // browning just ahead of the flame: yellow to tan to dark brown
   float scorch = smoothstep(-0.05, -0.003, e);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.46, 0.25), scorch * 0.8);
@@ -1665,38 +1721,7 @@ varying vec2 vBU;`).replace("#include <map_fragment>", `#include <map_fragment>
       };
     i.seat = vec(0.33, b(0.33, -1.62) + 4e-3, -1.62), i.sitY = b(-0.15, -1.5);
   }
-  {
-    let p = bird.cage,
-      b = p.max.x - 4e-3,
-      g = p.c.z,
-      m = 0.12,
-      x = p.min.y + 0.03,
-      _ = 0.15;
-    bakeU.cut0.value.set(b - 0.014, x - 4e-3, g - m / 2 - 2e-3), bakeU.cut1.value.set(b + 0.014, x + _ + 4e-3, g + m / 2 + 2e-3);
-    let v = new MeshStandardMaterial({
-        color: 10517050,
-        metalness: 0.75,
-        roughness: 0.38
-      }),
-      M = new Group();
-    M.position.set(b, x, g - m / 2), scene.add(M);
-    let S = (w, R, E, P, N, z, L = 16e-4) => {
-      let I = vec(w, R, E),
-        U = vec(P, N, z),
-        F = new Mesh(new CylinderGeometry(L, L, I.distanceTo(U), 6), v);
-      F.position.copy(I).lerp(U, 0.5), F.quaternion.setFromUnitVectors(vec(0, 1, 0), U.clone().sub(I).normalize()), M.add(F);
-    };
-    S(0, 0, 0, 0, 0, m, 22e-4), S(0, _, 0, 0, _, m, 22e-4), S(0, 0, 0, 0, _, 0, 22e-4), S(0, 0, m, 0, _, m, 22e-4), S(0, _ * 0.62, 0, 0, _ * 0.62, m);
-    for (let w = 1; w < 6; w++) S(0, 0, m * w / 6, 0, _, m * w / 6);
-    let y = new Mesh(new TorusGeometry(6e-3, 16e-4, 6, 12), v);
-    y.position.set(4e-3, 0.03, m), y.rotation.y = Math.PI / 2, M.add(y), i.door = {
-      piv: M,
-      w: m,
-      h: _,
-      latchLocal: vec(4e-3, 0.03, m),
-      thin: "x"
-    };
-  }
+  buildCageDoor(i), buildLap(i);
   let f = new Mesh(new SphereGeometry(26e-4, 12, 10), new MeshStandardMaterial({
     color: 15331572,
     roughness: 0.02,
@@ -1718,7 +1743,13 @@ var wc = [[0.44, 0.8, 28.3, 0.03], [0.6, 0.86, 29.4, 0.034], [0.36, 0.9, 30.4, 0
 function letterWet() {
   let i = letterSheet.mesh.material;
   i.onBeforeCompile = e => {
-    e.uniforms.uDrops = jf.drops, e.uniforms.uT = jf.t, e.fragmentShader = e.fragmentShader.replace("#include <common>", `#include <common>
+    e.uniforms.uDrops = jf.drops, e.uniforms.uT = jf.t, e.uniforms.uSize = { value: new Vector2(...letterSheet.size) };
+    e.vertexShader = e.vertexShader.replace("#include <common>", "#include <common>\nuniform float uT; uniform vec2 uSize;\n" + LETTER_GIVE)
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
+        vec2 gq = position.xz / uSize + .5; float g0 = give(gq, uT);
+        objectNormal = normalize(objectNormal - vec3((give(gq + vec2(.01, 0.), uT) - g0) / (.01 * uSize.x), 0., (give(gq + vec2(0., .01), uT) - g0) / (.01 * uSize.y)));`)
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed.y += g0;");
+    e.fragmentShader = e.fragmentShader.replace("#include <common>", `#include <common>
 uniform vec4 uDrops[6]; uniform float uT;`).replace("#include <map_fragment>", `
         vec4 sampledDiffuseColor = texture2D(map, vMapUv);
         float wet = 0.0, rim = 0.0, splash = 0.0, run = 0.0; vec2 asp = vec2(1.0, 2.0);
@@ -1770,42 +1801,19 @@ var ending = {
   quill: null,
   palmF: null
 };
+/** the pictures of the last scenes: the robin's black feather, and the drawer (scripts/hardest-gift/feathers.py) */
 function loadFeathers() {
-  return ending.fp || (ending.fp = gltf.loadAsync(MODELS + "feathers.glb").then(i => {
-    let e = {},
-      t = (n, s, r) => {
-        n.updateMatrixWorld(!0), n.traverse(a => {
-          if (!a.isMesh) return;
-          let o = a.geometry.clone();
-          o.applyMatrix4(a.matrixWorld), r && o.rotateY(Math.PI / 2), s && o.rotateZ(Math.PI), o.computeBoundingBox();
-          let c = o.boundingBox,
-            l = c.getCenter(new Vector3());
-          o.translate(-l.x, -c.min.y, -l.z), o.computeBoundingBox(), o.computeBoundingSphere();
-          let h = a.material.clone();
-          h.transparent = !1, h.alphaTest = 0.45, h.side = DoubleSide, h.depthWrite = !0, h.metalness !== void 0 && (h.metalness = 0, h.roughness = Math.max(0.55, h.roughness ?? 0.7)), h.map && h.emissive && (h.emissiveMap = h.map, h.emissive.setScalar(0.22)), e[a.name] = {
-            geo: o,
-            mat: h,
-            len: o.boundingBox.max.y
-          };
-        });
-      };
-    return t(i.scenes[0], !1, !0), t(i.scenes[1], !0, !1), ending.feathers = e, e;
-  })), ending.fp;
+  return ending.fp || (ending.fp = (async () => { let t = n => picture(`./tex${SMALL}/${n}.ktx2`), [plume, drawer, hero, flow] = await Promise.all([t("plume"), t("drawer"), t("drawer_hero"), picture(`./tex${SMALL}/drawer_flow.ktx2`, !1, !0)]); for (let x of [plume, drawer, hero, flow]) film.warm && await quiet(1500), renderer.initTexture(x), await frameGap(); ending.pics = { drawer, hero, flow }, ending.plume = plume, ending.feathers = !0; })()), ending.fp;
 }
+/** the robin's feather, length e: a softly bent sheet that carries its picture; its nib is at the origin, it points along y */
 function makeFeather(i, e) {
-  let t = ending.feathers, n = t && Object.keys(t).find(a => a.includes(i)); if (!n) return null;
-  let s = t[n], m = i === zv ? s.black ||= blackFeather(s) : s.mat, r = new Mesh(s.geo, m);
-  return r.scale.setScalar(e / s.len), r;
-}
-function blackFeather(s) {
-  let m = s.mat.clone(), b = s.geo.boundingBox, w = b.max.x - b.min.x, d = b.max.z - b.min.z, wide = w > d ? "x" : "z", W = Math.max(w, d); m.emissive && m.emissive.setScalar(.0), m.roughness = .5;
-  m.onBeforeCompile = c => {
-    c.vertexShader = c.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vF;").replace("#include <begin_vertex>", `#include <begin_vertex>\nvF = vec2(position.${wide} / ${W.toFixed(5)}, position.y / ${s.len.toFixed(5)});`);
-    c.fragmentShader = c.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vF;").replace("#include <map_fragment>", `#include <map_fragment>
-      { float l = dot(diffuseColor.rgb, vec3(.33)), spots = 0.; for (int k = 0; k < 4; k++) { vec2 q = (vF - vec2(.13 - .03 * float(k), .42 + .115 * float(k))) * vec2(1., 4.2); spots = max(spots, smoothstep(.105, .07, length(q))); }
-        float shaft = smoothstep(.05, .015, abs(vF.x)); diffuseColor.rgb = mix(vec3(.012, .013, .02) + l * vec3(.045, .05, .07) + shaft * .05, vec3(.86, .85, .8), spots); }`);
-  };
-  m.customProgramCacheKey = () => "blackfeather"; return m;
+  if (!ending.plume) return null; let g = new PlaneGeometry(1, 1, 8, 30), P = g.attributes.position, U = g.attributes.uv;
+  for (let k = 0; k < P.count; k++) { let a = P.getX(k), y = P.getY(k) + .5; P.setXYZ(k, a * .2742 - .0225, y * 1.0968 - .0484, .030 * Math.sin(Math.PI * y) - 1.7 * (a * .274) ** 2 * Math.sin(Math.PI * Math.min(1, y * 1.1))), U.setXY(k, y, .5 + a); }
+  g.computeVertexNormals();
+  let m = new MeshStandardMaterial({ map: ending.plume, transparent: !0, depthWrite: !1, side: DoubleSide, roughness: .62, emissiveMap: ending.plume, emissive: 5263440 });
+  m.onBeforeCompile = c => { c.uniforms.uT = grade.uniforms.uTime; c.fragmentShader = c.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uT;").replace("#include <map_fragment>", `// its loose edge stirs
+      { vec2 q = vMapUv; float e = smoothstep(.16, .5, abs(q.y - .5)); q.x += e * .006 * sin(uT * 2.7 + q.x * 30.) ; q.y += e * .010 * sin(uT * 1.9 + q.x * 17.); vec4 t = texture2D(map, q); diffuseColor *= t; }`); };
+  m.customProgramCacheKey = () => "plume"; let o = new Mesh(g, m); o.renderOrder = 6, o.scale.setScalar(e); return o;
 }
 function orientFeather(i, e, t, n) {
   let s = t.clone().normalize(),
@@ -1815,6 +1823,11 @@ function orientFeather(i, e, t, n) {
 }
 var zv = "003",
   Cf = 0.07;
+/** the drawer's little knob, turned round (the model's own has only a few sides) */
+function roundKnob(e, t) {
+  let b = new Box3(), v = new Vector3(); e.traverse(o => { if (!o.isMesh) return; let P = o.geometry.attributes.position; for (let k = 0; k < P.count; k++) v.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld), v.x > t.max.x - .016 && b.expandByPoint(v); }); if (b.isEmpty()) return;
+  let c = b.getCenter(new Vector3()), r = Math.max(b.max.y - b.min.y, b.max.z - b.min.z) / 2 * 1.05, k = new Mesh(new SphereGeometry(r, 40, 28), new MeshStandardMaterial({ color: 12095574, roughness: .34, emissive: 1575428 })); k.position.set(t.max.x - r * .96, c.y, c.z), scene.add(k), e.attach(k);
+}
 function tableDrawer() {
   if (ending.td) return ending.td;
     scene.updateMatrixWorld(!0);
@@ -1836,30 +1849,7 @@ function tableDrawer() {
       color: 11047024,
       roughness: 1
     }));
-  return o.position.set((t.min.x + t.max.x) / 2 - 0.01, a + 16e-4, (t.min.z + t.max.z) / 2), o.receiveShadow = !0, scene.add(o), e.attach(o), n.floorY = a + 35e-4, ending.td = n, n;
-}
-var D2 = [["Object_4", 0.3, [0.3, 0.52], -18, 0, 0.1], ["feather_002", 0.24, [0.7, 0.5], 24, 2e-3, -0.12], ["feather_001", 0.22, [0.52, 0.44], 62, 4e-3, 0.08], ["Object_6", 0.2, [0.2, 0.36], 44, 6e-3, 0.05], ["feather_010", 0.21, [0.82, 0.4], -36, 6e-3, 0.14], ["feather_004", 0.19, [0.4, 0.66], -70, 8e-3, -0.06], ["Object_8", 0.2, [0.62, 0.3], -8, 9e-3, 0.12], ["feather_009", 0.18, [0.86, 0.68], 104, 0.01, -0.1], ["feather_005", 0.13, [0.16, 0.7], 150, 0.011, 0.2], ["feather_000", 0.19, [0.48, 0.22], 82, 0.012, -0.08], ["feather_006", 0.13, [0.72, 0.74], -128, 0.013, 0.16], ["feather_007", 0.17, [0.3, 0.18], 32, 0.014, -0.05]];
-function fillFeathers() {
-  let i = tableDrawer();
-  if (!i || i.filled || !ending.feathers) return;
-  i.filled = !0;
-  let e = i.o.position.clone();
-  i.o.position.copy(i.home), i.o.updateMatrixWorld(!0);
-  let t = i.b,
-    n = t.min.x + 0.03,
-    s = t.max.x - 0.04,
-    r = t.min.z + 0.03,
-    a = t.max.z - 0.03,
-    o = MathUtils.degToRad;
-  for (let [c, l, [h, d], u, f, p] of D2) {
-    let b = makeFeather(c, l);
-    if (!b) continue;
-    let g = vec(MathUtils.lerp(s, n, d), i.floorY + 3e-3 + f, MathUtils.lerp(a, r, h)),
-      m = vec(-Math.cos(o(u)), 0, Math.sin(o(u))),
-      x = vec(Math.sin(p) * 0.4, 1, 0).normalize();
-    orientFeather(b, g.clone().addScaledVector(m, -l / 2), m, x), scene.add(b), i.o.attach(b);
-  }
-  i.o.position.copy(e), i.o.updateMatrixWorld(!0);
+  return o.position.set((t.min.x + t.max.x) / 2 - 0.01, a + 16e-4, (t.min.z + t.max.z) / 2), o.receiveShadow = !0, scene.add(o), e.attach(o), n.floorY = a + 35e-4, roundKnob(e, t), ending.td = n, n;
 }
 function slideTableDrawer(i) {
   let e = ending.td;
@@ -1876,10 +1866,10 @@ function outside() {
   let s = new Path();
   s.moveTo(t - win.w / 2, win.y0), s.lineTo(t + win.w / 2, win.y0), s.lineTo(t + win.w / 2, win.y1), s.lineTo(t - win.w / 2, win.y1), s.closePath(), n.holes.push(s);
   let r = new ShapeGeometry(n, 4);
-  r.rotateY(-Math.PI / 2), r.translate(e - 2e-3, 0, 0);
+  r.rotateY(-Math.PI / 2), r.translate(e - .03, 0, 0);
   let a = triMat("large_sandstone_blocks_01", {
       scale: 0.22,
-      tint: 14273976,
+      tint: 14343630,
       normalStrength: 1.1
     }),
     o = new Mesh(r, a);
@@ -1896,9 +1886,11 @@ function outside() {
     vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `varying vec3 vW; uniform float uT; ${SKY} void main(){ gl_FragColor = vec4(sky(normalize(vW - cameraPosition), .45, .86, uT * .004) * .95, 1.); }` }));
   h.position.set(e, 0, t), h.renderOrder = -10, i.add(h);
+  let v = growVines({ x: e - .032, win: { y0: win.y0, y1: win.y1, w: win.w, z: t }, few: PHONE }); i.add(v);
   return ending.out = {
     G: i,
-    sky: h
+    sky: h,
+    vines: v
   }, ending.out;
 }
 function poseHer(i, e, t, n, s) {
@@ -1954,104 +1946,25 @@ function b_(i, e, t) {
     r.quaternion.copy(N.multiply(E.multiply(P))), r.updateMatrixWorld(!0);
   }
 }
-function F2() {
-  let i = Sc("Head");
-  if (!i) return null;
-  let e = i.getWorldPosition(new Vector3()),
-    t = vec(0, 0, 1).applyQuaternion(her.root.quaternion).normalize(),
-    n = vec(0, 1, 0),
-    s = new Vector3().crossVectors(t, n).normalize();
-  return {
-    hp: e,
-    fw: t,
-    up: n,
-    rt: s
-  };
-}
-function U2(i) {
-  let e = [];
-  her.root.traverse(r => {
-    r.isMesh && !/gown/i.test(r.name) && e.push(r);
-  });
-  let t = null,
-    n = -1e9,
-    s = new Raycaster();
-  for (let r = -6; r <= 6; r++) for (let a = -2; a <= 9; a++) {
-    let o = i.hp.clone().addScaledVector(i.rt, r * 7e-3).addScaledVector(i.up, a * 0.01).addScaledVector(i.fw, 0.3);
-    s.set(o, i.fw.clone().negate()), s.far = 0.5;
-    let c = s.intersectObjects(e, !1)[0];
-    if (!c) continue;
-    let l = c.point.clone().sub(i.hp).dot(i.fw);
-    l > n && (n = l, t = c.point.clone());
+/** how a hand writes: along the very strokes of the letters, slower where they bend, lifting a little between
+    them and more between words. Gives the nib's place at any moment, and a picture of when each point is written. */
+function penPlan(strokes, split) {
+  let S = [], T = [0, 0], line = 0, last = null, smoothLine = P => { let c = new CatmullRomCurve3(P.map(p => vec(p[0], p[1], 0)), !1, "centripetal"), n = Math.max(6, Math.ceil(c.getLength() / 1.6)); return c.getSpacedPoints(n).map(p => [p.x, p.y]); };
+  for (let k of strokes) {
+    let P = k.pts.length > 2 ? smoothLine(k.pts) : k.pts, l = P.reduce((a, p) => a + p[1], 0) / P.length > split + 20 ? 1 : 0;
+    if (l !== line) line = l, last = null;
+    // the way to the next stroke, through the air
+    if (last) { let d = Math.hypot(P[0][0] - last[0], P[0][1] - last[1]), t = .07 + d / 620 + (d > 26 ? .10 : 0); S.push({ line, up: !0, a: last, b: P[0], t0: T[line], t1: T[line] += t, h: Math.min(1, .25 + d / 60) }); }
+    let t = [0]; for (let i = 1; i < P.length; i++) { let a = P[Math.max(0, i - 2)], b = P[i], c = P[Math.min(P.length - 1, i + 2)], u = Math.atan2(b[1] - a[1], b[0] - a[0]), v = Math.atan2(c[1] - b[1], c[0] - b[0]), turn = Math.abs(Math.atan2(Math.sin(v - u), Math.cos(v - u))), end = Math.min(i, P.length - i) / 4, d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); t.push(t[i - 1] + d / (190 / (1 + 1.5 * Math.cbrt(turn * 2)) * (.55 + .45 * Math.min(1, end)))); }
+    k.dot && (t = t.map((_, i) => i * .05)); S.push({ line, P, t: t.map(x => x + T[line]), t0: T[line], t1: T[line] += Math.max(.05, t[t.length - 1]) }), last = P[P.length - 1];
   }
-  return t;
-}
-function O2(i, e, t, n = 0.09) {
-  let s = [];
-  her.root.traverse(l => {
-    l.isMesh && l.name !== "Gown" && !/gown/i.test(l.name) && s.push(l);
-  });
-  let a = (i.nose || i.hp).clone().addScaledVector(i.rt, e).addScaledVector(i.up, t).addScaledVector(i.fw, 0.05),
-    c = new Raycaster(a, i.fw.clone().negate(), 0, 0.14).intersectObjects(s, !1)[0];
-  return c ? c.point.addScaledVector(i.fw, 9e-4) : null;
-}
-function buildTear(i, e) {
-  let t = ending.tear || (ending.tear = {});
-  t.mesh && (t.mesh.parent?.remove(t.mesh), t.bead.parent?.remove(t.bead), t.trail.parent?.remove(t.trail)), i.nose = i.nose || U2(i);
-  let n = e.side < 0 ? -1 : 1,
-    r = [[0.0165, 0.031], [0.019, 0.021], [0.024, 8e-3], [0.03, -6e-3], [0.036, -0.02], [0.04, -0.034], [0.043, -0.046]].map(([d, u]) => [d * n, u]).map(([d, u]) => O2(i, d, u, null)).filter(Boolean),
-    a = new CatmullRomCurve3(r, !1, "centripetal"),
-    o = new MeshPhysicalMaterial({
-      color: 4861992,
-      roughness: 0.05,
-      metalness: 0,
-      transparent: !0,
-      opacity: 0.2,
-      clearcoat: 1,
-      clearcoatRoughness: 0.02,
-      depthWrite: !1
-    }),
-    c = new MeshBasicMaterial({
-      color: 15134452,
-      transparent: !0,
-      opacity: 0.22,
-      depthWrite: !1
-    }),
-    l = new CatmullRomCurve3(r.map(d => d.clone().addScaledVector(i.up, 35e-5).addScaledVector(i.rt, -3e-4).addScaledVector(i.fw, 4e-4)), !1, "centripetal");
-  t.trail = new Mesh(new TubeGeometry(a, 90, 12e-4, 6, !1), o), t.mesh = new Mesh(new TubeGeometry(l, 90, 18e-5, 4, !1), c), t.bead = new Mesh(new SphereGeometry(19e-4, 14, 10), new MeshPhysicalMaterial({
-    color: 13227228,
-    roughness: 0.02,
-    transparent: !0,
-    opacity: 0.2,
-    clearcoat: 1,
-    clearcoatRoughness: 0.01,
-    depthWrite: !1
-  }));
-  let h = new Mesh(new SphereGeometry(45e-5, 8, 6), new MeshBasicMaterial({
-    color: 16777215,
-    transparent: !0,
-    opacity: 0.75,
-    depthWrite: !1
-  }));
-  h.position.set(-6e-4, 8e-4, 12e-4), t.bead.add(h);
-  for (let d of [t.trail, t.mesh, t.bead]) d.renderOrder = 5, scene.add(d);
-  return t.curve = a, t.n = t.trail.geometry.index.count, t.n2 = t.mesh.geometry.index.count, t;
-}
-function runTear(i, e) {
-  let t = ending.tear;
-  if (!t || !t.mesh) return;
-  let n = Math.max(0, Math.min(1, i)),
-    s = 36,
-    r = 24;
-  t.trail.geometry.setDrawRange(0, Math.floor(t.n * n / s) * s), t.mesh.geometry.setDrawRange(0, Math.floor(t.n2 * Math.max(0, n - 0.015) / r) * r), t.trail.visible = n > 0.01, t.mesh.visible = n > 0.03;
-  let a = t.curve.getPointAt(Math.max(1e-3, n));
-  t.bead.position.copy(a);
-  let o = n < 0.01 ? Math.max(0.2, e) : 1 - 0.25 * n;
-  t.bead.scale.set(o, o * (n > 0.01 ? 1.35 : 1), o), t.bead.visible = e > 0.05 || n > 0.01;
-}
-function x_() {
-  let i = ending.tear;
-  i && i.mesh && (i.mesh.visible = i.trail.visible = i.bead.visible = !1);
+  let raw = (l, u) => { let t = u * T[l], k = S.find(x => x.line === l && t <= x.t1) || S.filter(x => x.line === l).pop(), q; if (k.up) return q = smooth(t, k.t0, k.t1), [MathUtils.lerp(k.a[0], k.b[0], q), MathUtils.lerp(k.a[1], k.b[1], q), k.h * Math.sin(Math.PI * q)]; q = 1; for (; q < k.t.length - 1 && k.t[q] < t;) q++; let v = MathUtils.clamp((t - k.t[q - 1]) / Math.max(1e-4, k.t[q] - k.t[q - 1]), 0, 1); return [MathUtils.lerp(k.P[q - 1][0], k.P[q][0], v), MathUtils.lerp(k.P[q - 1][1], k.P[q][1], v), 0]; };
+  // the hand itself glides along evenly; only the fingers draw the letters
+  let N = 240, arm = [0, 1].map(l => { let x = Array.from({ length: N + 1 }, (_, i) => raw(l, i / N)), w = Math.max(3, Math.round(.42 / T[l] * N)); return x.map((_, i) => { let a = 0, b = 0, c = 0; for (let j = -w * 2; j <= w * 2; j++) { let g = Math.exp(-((j / w) ** 2)), p = x[MathUtils.clamp(i + j, 0, N)]; a += p[0] * g, b += p[1] * g, c += g; } return [a / c, b / c]; }); });
+  return {
+    T, at: raw, arm: (l, u) => { let x = MathUtils.clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)), a = arm[l][i], b = arm[l][i + 1]; return [MathUtils.lerp(a[0], b[0], x - i), MathUtils.lerp(a[1], b[1], x - i)]; },
+    map(w, h) { let c = document.createElement("canvas"); c.width = w, c.height = h; let g = c.getContext("2d"); g.fillStyle = "#000", g.fillRect(0, 0, w, h), g.lineCap = "round", g.lineWidth = 11; for (let k of S.filter(k => !k.up).reverse()) for (let i = k.P.length - 1; i > 0; i--) { let v = Math.round(k.t[i] / T[k.line] * 250) + 2; g.strokeStyle = k.line ? `rgb(0,${v},0)` : `rgb(${v},0,0)`, g.beginPath(), g.moveTo(...k.P[i - 1]), g.lineTo(...k.P[i]), g.stroke(); } return c; }
+  };
 }
 function buildEnvelope2() {
   if (ending.env2) return ending.env2;
@@ -2068,7 +1981,7 @@ function buildEnvelope2() {
   o.addColorStop(0, "#e6d8b8"), o.addColorStop(0.7, "#d9c79f"), o.addColorStop(1, "#bfa77a"), r.fillStyle = o, r.fillRect(0, 0, t, n);
   for (let F = 0; F < 9e3; F++) r.fillStyle = `rgba(${110 + a() * 60},${90 + a() * 40},${60 + a() * 30},${a() * 0.05})`, r.fillRect(a() * t, a() * n, 1 + a() * 2, 1 + a() * 2);
   let c = document.createElement("canvas");
-  c.width = t, c.height = n, handwrite(c, letterSheet.G, {
+  c.width = t, c.height = n; let pen = handwrite(c, letterSheet.G, {
     ink: "#1e130b",
     xh: 34,
     width: 0.15,
@@ -2078,8 +1991,9 @@ function buildEnvelope2() {
       mx: 230,
       my: 280
     }
-  }).write(`For my beloved
-daughter`, !0);
+  });
+  let words = `For my beloved
+daughter`, plan = penPlan(pen.layout(words), 280 + 34 * 2.1 * .95); pen.write(words, !0);
   let h = c.getContext("2d").getImageData(0, 0, t, n).data,
     d = [];
   for (let F = 0; F < n; F++) {
@@ -2107,7 +2021,8 @@ daughter`, !0);
     _ = m(b, f + 1),
     v = b / n,
     M = new CanvasTexture(s),
-    S = new CanvasTexture(c);
+    S = new CanvasTexture(c), Q = new CanvasTexture(plan.map(t, n));
+  Q.minFilter = Q.magFilter = LinearFilter, Q.generateMipmaps = !1;
   for (let F of [M, S]) F.colorSpace = SRGBColorSpace, F.anisotropy = 8;
   let y = new MeshStandardMaterial({
       color: 13482385,
@@ -2132,18 +2047,7 @@ daughter`, !0);
   let N = new Mesh(P, [y, y, w, y, y, y]);
   N.castShadow = N.receiveShadow = !0, R.add(N);
   let z = {
-      uR: {
-        value: 0
-      },
-      uL1: {
-        value: new Vector4(...x)
-      },
-      uL2: {
-        value: new Vector4(..._)
-      },
-      uSplit: {
-        value: v
-      }
+      uR: { value: 0 }, uWhen: { value: Q }, uSplit: { value: v }
     },
     L = new MeshStandardMaterial({
       map: S,
@@ -2153,10 +2057,10 @@ daughter`, !0);
       depthWrite: !1
     });
   L.onBeforeCompile = F => {
-    Object.assign(F.uniforms, z), F.fragmentShader = `uniform float uR, uSplit; uniform vec4 uL1, uL2;
+    // the ink is there from the moment the nib has passed (uR: 0..1 the first line, 1..2 the second); fresh ink still shines
+    Object.assign(F.uniforms, z), F.fragmentShader = `uniform float uR, uSplit; uniform sampler2D uWhen;
 ` + F.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
-      { float cx = vMapUv.x, cy = 1.0 - vMapUv.y; float lim = cy < uSplit ? mix(uL1.x - 0.01, uL1.y + 0.01, clamp(uR, 0.0, 1.0)) : mix(uL2.x - 0.01, uL2.y + 0.01, clamp(uR - 1.0, 0.0, 1.0));
-        if (cy < uSplit && uR <= 0.0) discard; if (cy >= uSplit && uR <= 1.0) discard; if (cx > lim) discard; }`);
+      float when; { vec2 w = texture2D(uWhen, vMapUv).rg; when = 1.0 - vMapUv.y < uSplit ? w.r : 1.0 + w.g; if (when > uR || uR <= 0.0) discard; }`).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(0.12, 0.8, smoothstep(0.0, 0.35, uR - when));");
   }, L.customProgramCacheKey = () => "env2ink";
   let I = new PlaneGeometry(i, e, 24, 16);
   I.rotateX(-Math.PI / 2), E(I);
@@ -2166,6 +2070,7 @@ daughter`, !0);
     U: z,
     L1: x,
     L2: _,
+    plan,
     split: v,
     EW: i,
     EH: e
@@ -2238,16 +2143,22 @@ function Z2(i, e) {
     fov: 46
   };
 }
+/** how a held letter gives (metres off its flat): it sags between her hands, its head leans away under its own weight, the warm air moves it.
+ *  u: left to right, v: top to bottom. The same sum stands in the letter's shader (LETTER_GIVE) */
+var letterGive = (u, v, t) => { let a = 1 - 4 * (u - .5) ** 2, h = Math.max(0, .5 - v), f = Math.max(0, v - .72);
+  return -.011 * a - .085 * h * h - .05 * f * f * a + (.0011 + .012 * h * h) * Math.sin(t * 1.15 - v * 5 + u * 1.6) + .0008 * Math.sin(t * 2.3 + u * 6 + v * 3); };
+var LETTER_GIVE = `float give(vec2 q, float t) { float a = 1. - 4. * (q.x - .5) * (q.x - .5), h = max(0., .5 - q.y), f = max(0., q.y - .72);
+  return -.011 * a - .085 * h * h - .05 * f * f * a + (.0011 + .012 * h * h) * sin(t * 1.15 - q.y * 5. + q.x * 1.6) + .0008 * sin(t * 2.3 + q.x * 6. + q.y * 3.); }`;
 function $0(i, e, t, n = 15e-4) {
   let [s, r] = letterSheet.size;
-  return vec((e - 0.5) * s, n, (t - 0.5) * r).applyQuaternion(i.q).add(i.pos);
+  return vec((e - 0.5) * s, n + letterGive(e, t, jf.t.value), (t - 0.5) * r).applyQuaternion(i.q).add(i.pos);
 }
 function Q2(i, e, t = 1) {
   let n = i.q,
     s = vec(1, 0, 0).applyQuaternion(n),
     r = vec(0, 0, -1).applyQuaternion(n),
     a = vec(0, -1, 0).applyQuaternion(n);
-  hand("L", "sheet", "sheet", $0(i, 0.015, 0.5), r.clone().multiplyScalar(0.55).addScaledVector(a, 0.6).addScaledVector(s, -0.2), s.clone(), e, t, 0.3), hand("R", "sheet", "sheet", $0(i, 0.93, 0.8), r.clone().multiplyScalar(0.5).addScaledVector(a, 0.6).addScaledVector(s, 0.3), s.clone().negate().addScaledVector(r, 0.25), e, t, 0.3);
+  hand("L", "sheet", "sheet", $0(i, 0.03, 0.93), r.clone().multiplyScalar(0.55).addScaledVector(a, 0.6).addScaledVector(s, -0.2), s.clone(), e, t, 0.3), hand("R", "sheet", "sheet", $0(i, 0.93, 0.8), r.clone().multiplyScalar(0.5).addScaledVector(a, 0.6).addScaledVector(s, 0.3), s.clone().negate().addScaledVector(r, 0.25), e, t, 0.3);
 }
 function readLetter(i, e) {
   let [t, n] = letterSheet.size,
@@ -2333,19 +2244,20 @@ var beats = [{
   }
 }, {
   // she lies on the sofa: the ceiling, blurred, then clear; then she turns to the record and the fire
-  id: "record", dur: 17.5, tod: "night", warm: [-.2, 1.1, -2.2], warmI: 1.1, stops: [7, 16.4], song: .62,
+  id: "record", dur: 19.8, tod: "night", needs: ["hands"], skinWarm: .42, warm: [-.2, 1.1, -2.2], warmI: 1.1, stops: [7, 18.6], song: .62, songAt: 0,
   run(i, e) {
     let y = e.sitY, a = vec(.62, y + .27, -1.52), b = vec(.5, y + .5, -1.56), t = smoother(i, 7.4, 11.4), eye = a.clone().lerp(b, t).add(vec(-.1 * smoother(i, 11, 17.5), 0, -.03 * smoother(i, 11, 17.5)));
     let shut = (c, w) => { let d = Math.abs(i - c) / w; return d > 1 ? 0 : Math.cos(d * Math.PI / 2) ** 2; };
     pov.lid = Math.max(1 - smooth(i, .5, 1.9), shut(2.7, .55) * .92, shut(4.3, .32)), pov.blur = 1 - smooth(i, 2.2, 6), pov.wet = .35 * (1 - smooth(i, 1, 6));
     let narrow = camera.aspect < 1; narrow && eye.lerp(vec(.3, y + .66, -1.12), t);
-    let q0 = lookQ(eye, eye.clone().add(vec(-.34, 1, -.1)), vec(1, .3, 0)), at = narrow ? vec(-.72, .66, -2.6).lerp(vec(-.5, .66, -2.9), smoother(i, 12.4, 17)) : vec(-.36, .6, -3), q1 = lookQ(eye, at, vec(.2 * (1 - .5 * smoother(i, 11, 17)), 1, 0)), sway = vec(Math.sin(i * .5) * .004, Math.sin(i * 1.5) * .003, 0);
+    let q0 = lookQ(eye, eye.clone().add(vec(-.34, 1, -.1)), vec(1, .3, 0)), at = narrow ? vec(-.72, .66, -2.6).lerp(vec(-.4, .64, -2.9), smoother(i, 12.4, 17)) : vec(-.36, .6, -3), q1 = lookQ(eye, at, vec(.2 * (1 - .5 * smoother(i, 11, 17)), 1, 0)), sway = vec(Math.sin(i * .5) * .004, Math.sin(i * 1.5) * .003, 0);
     pov.focus = i > 11 ? [.4, .45, .5, .25 * smooth(i, 11, 14)] : null;
+    i > 11.6 && swayHand(eye, at, smoother(i, 11.8, 14.4));
     return { eye: eye.add(sway), look: at, quat: q0.slerp(q1, t), fov: narrow ? MathUtils.lerp(68, 74, t) : MathUtils.lerp(58, 50, t), raw: narrow };
   }
 }, {
   // at the dresser: the drawer, the envelope, and the drawer shut again
-  id: "drawerShut", dur: 12, drawer: !0, tod: "night", warm: [-1.6, 1.6, -2.4], warmI: 1.7, stops: [6.4, 11.4], song: .2, needs: ["hands"],
+  id: "drawerShut", dur: 12, drawer: !0, tod: "night", warm: [-1.6, 1.6, -2.4], warmI: 1.7, stops: [6.4, 11.4], song: .2, songAt: 0, needs: ["hands"],
   run(i, e) {
     let t = e.drawer, n = e.env, out = smoother(i, 1.4, 2.4) * .05 + smoother(i, 2.7, 5.2) * .17, s = Math.max(0, out - smoother(i, 8.3, 9.9) * .22), a = (t.b.min.x + t.b.max.x) / 2, face = t.b.max.z, my = (t.b.min.y + t.b.max.y) / 2;
     t.o.position.copy(t.home).add(vec(0, 0, s)), t.o.updateMatrixWorld(!0);
@@ -2441,18 +2353,7 @@ var beats = [{
         _ = vec(0, 1, 0).applyQuaternion(a.quaternion),
         v = vec(0, 0, 1).applyQuaternion(a.quaternion);
       n && hand("L", "sheet", "sheet", m(-o / 2 + 0.014, 0, 0.025), v.clone().negate().multiplyScalar(0.7).addScaledVector(x, -0.3).addScaledVector(_, -0.4), x.clone(), 1, 1, 0.3);
-      let M = e.envText || [0.22, 0.62, 0.3, 0.52],
-        S = U => (U - 0.5) * o,
-        y = U => (U - 0.5) * c,
-        w = M[2] * 0.62 + M[3] * 0.38,
-        R = M[2] * 0.2 + M[3] * 0.8,
-        E = smoother(t, 2.6, 6.2),
-        P = smoother(t, 6.8, 9.4),
-        N = t < 6.5 ? MathUtils.lerp(M[0] + 0.02, M[1] - 0.02, E) : MathUtils.lerp(M[0] + 0.04, M[0] + (M[1] - M[0]) * 0.7, P),
-        z = t < 6.5 ? w : R,
-        L = smooth(t, 2.4, 2.8) * (1 - smooth(t, 6.1, 6.4)) + smooth(t, 6.7, 7) * (1 - smooth(t, 9.3, 9.7)),
-        I = m(S(N), 3e-3 + 0.012 * (1 - L), y(z) + 6e-3);
-      return hand("R", "tip", "point", I, v.clone().negate().multiplyScalar(0.75).addScaledVector(_, -0.55).addScaledVector(x, 0.2), _.clone().negate(), smoother(t, 1.2, 2.4) * (1 - smoother(t, 10, 11.2)), 1, 0.35), track([[0, r.toArray(), [e.seat.x - 0.05, e.seat.y, e.seat.z], 54], [1.2, r.toArray(), [e.seat.x - 0.1, e.seat.y + 0.03, e.seat.z - 0.05], 50], [2.55, r.toArray(), [e.seat.x - 0.1, e.seat.y + 0.03, e.seat.z - 0.05], 48], [2.95, r.toArray(), [l.x, l.y + 0.01, l.z - 0.2], 46], [4.8, r.toArray(), [l.x, l.y, l.z], 36], [12.6, r.toArray(), [l.x + 0.01, l.y, l.z], 32], [14.6, r.toArray(), [l.x, l.y, l.z], 30]], i);
+      return caress(t, m, x, _, v, o, c, e.envText || [0.22, 0.62, 0.3, 0.52]), track([[0, r.toArray(), [e.seat.x - 0.05, e.seat.y, e.seat.z], 54], [1.2, r.toArray(), [e.seat.x - 0.1, e.seat.y + 0.03, e.seat.z - 0.05], 50], [2.55, r.toArray(), [e.seat.x - 0.1, e.seat.y + 0.03, e.seat.z - 0.05], 48], [2.95, r.toArray(), [l.x, l.y + 0.01, l.z - 0.2], 46], [4.8, r.toArray(), [l.x, l.y, l.z], 36], [12.6, r.toArray(), [l.x + 0.01, l.y, l.z], 32], [14.6, r.toArray(), [l.x, l.y, l.z], 30]], i);
     }
   }, { id: "read",
     dur: 34,
@@ -2465,37 +2366,37 @@ var beats = [{
       return null;
     }
   }, { id: "place",
-    dur: 11,
+    dur: 11.4,
     tod: "night",
     expo: 0.95,
-    warm: [0, 0.9, -3],
-    warmI: 0.6,
-    stops: [5.5],
+    warm: [.5, 1.35, -2.35],
+    warmI: .42,
+    skinWarm: .34,
     fire: !0,
     run: placeScene
-  }, { id: "burn",
-    dur: 19,
+  }, { id: "burn", join: !0,
+    dur: 33,
     tod: "night",
     expo: 0.78,
     warm: [0, 0.9, -3],
     warmI: 0.25,
-    stops: [9.5, 13.6],
-    fire: !0,
+        fire: !0,
     run(i, e) {
       let t = e.sheet;
-      t.visible = !0, t.position.set(0, 0.142, -3.36), t.quaternion.setFromEuler(new Euler(0.42, 0.04, 0)), t.updateMatrixWorld(!0);
-      let n = i < 1.2 ? 9 : i < 10 ? MathUtils.lerp(1.45, 0.034, smoother(i, 1.2, 10)) : i < 15.2 ? MathUtils.lerp(0.034, 0.027, smoother(i, 10, 15.2)) : i < 17.4 ? MathUtils.lerp(0.027, -0.07, smoother(i, 15.2, 17.4)) : MathUtils.lerp(-0.07, -0.18, smoother(i, 17.4, 19));
-      e.sheetU.uLo.value = MathUtils.lerp(0, 0.09, smoother(i, 10.6, 13.4)), e.sheetU.uTh.value = n, e.sheetU.uT.value = pov.T;
+      t.visible = !0, layPaper(e, 9), e.sheetU.uOver.value = .0008;
+      // a sheet this heavy burns slowly: the flame takes the top first and creeps down to her last words
+      let n = i < 1.6 ? 9 : i < 21 ? MathUtils.lerp(1.42, 0.034, .35 * (i - 1.6) / 19.4 + .65 * smooth(i, 1.6, 21)) : i < 27 ? MathUtils.lerp(0.034, 0.027, smoother(i, 21, 27)) : i < 30.4 ? MathUtils.lerp(0.027, -0.07, smoother(i, 27, 30.4)) : MathUtils.lerp(-0.07, -0.18, smoother(i, 30.4, 33));
+      e.sheetU.uLo.value = MathUtils.lerp(0, 0.09, smoother(i, 21.8, 26)), e.sheetU.uTh.value = n, e.sheetU.uT.value = pov.T;
       let s = pov.T,
         r = f => {
           let p = Math.sin(f * 127.1) * 43758.5453;
           return p - Math.floor(p);
         },
-        a = (f, p = 3e-3) => t.localToWorld(vec((f[0] - 0.5) * letterSheet.size[0], p, (f[1] - 0.5) * letterSheet.size[1])),
+        a = (f, p = 3e-3) => onPaper(f[0], f[1], p),
         o = n < 5 ? e.sheetFront(n) : [],
         c = n < 5 ? e.sheetFront(n, 0.012, 0.07) : [],
         l = 0.4 + 0.6 * smooth(n, 0.04, 0.3),
-        h = Math.min(1, o.length / 30) * (i < 17.6 ? 1 : 0);
+        h = Math.min(1, o.length / 30) * (1 - smooth(i, 30.4, 31.6));
       e.flames2.forEach((f, p) => {
         let b = f.userData.r,
           g = 1.1 + b[0] * 1.4,
@@ -2533,10 +2434,10 @@ var beats = [{
           x = Math.floor(g),
           _ = c[Math.floor(r(x * 3.7 + p * 4.1) * c.length)];
         f.visible = !!_ && h > 0.02 && b[3] < 0.3 + 0.7 * l, f.visible && (f.position.copy(a(_)).add(vec(Math.sin(s * 1.7 + p * 2) * 0.02 * m, m * (0.07 + 0.1 * b[2]), Math.cos(s * 1.3 + p) * 0.015 * m)), f.scale.setScalar(3e-3 + 4e-3 * b[3]), f.material.rotation = s * (b[0] - 0.5) * 4, f.material.opacity = Math.min(1, m * 6) * (1 - m) * 0.9);
-      }), e.paperLight.position.copy(t.position).add(vec(0, 0.3, 0.1)), e.paperLight.intensity = 0.03 * h * (0.8 + 0.2 * Math.sin(pov.T * 13)), pov.fireBoost = 0.38;
-      let d = t.localToWorld(vec((e.sheetU.uM.value.x - 0.5) * letterSheet.size[0], 0, (e.sheetU.uM.value.y / (letterSheet.size[1] / letterSheet.size[0]) - 0.5) * letterSheet.size[1])),
-        u = t.position;
-      return track([[0, [0.28, 0.62, -2.66], [u.x, u.y, u.z], 36], [9.5, [0.12, 0.42, -2.98], [u.x * 0.4 + d.x * 0.6, u.y, u.z * 0.4 + d.z * 0.6], 30], [13.6, [0.07, 0.33, -3.08], [d.x, d.y, d.z], 15], [19, [0.06, 0.3, -3.12], [d.x, d.y, d.z], 12]], i);
+      });
+      let d = onPaper(e.sheetU.uM.value.x, e.sheetU.uM.value.y / (letterSheet.size[1] / letterSheet.size[0]), 0), u = onPaper(.5, .55, 0), lw = d.clone().lerp(u, .25);
+      e.paperLight.position.copy(u).add(vec(0, .2, .15)), e.paperLight.intensity = .035 * h * (.8 + .2 * Math.sin(pov.T * 13)), pov.fireBoost = .38;
+      return track([[0, ...PLACE.end], [12, [.24, .74, -2.92], u.toArray(), 36], [21.6, [.17, .60, -3.06], lw.toArray(), 27], [27, [.15, .54, -3.12], d.toArray(), 17], [33, [.15, .53, -3.13], d.toArray(), 14]], i);
     }
   }, {
   // the night gives way to the next morning
@@ -2546,261 +2447,25 @@ var beats = [{
     passing(ph, MathUtils.lerp(.2, .86, smooth(u, .35, 1)), ph * .9 + i * .004);
     return track([[0, [1.2, 1.5, -.9], [-5, 1.4, .1], 50], [8.5, [.5, 1.47, -.6], [-5, 1.45, .05], 44]], i);
   }
-}, { id: "cage2",
-      dur: 46,
-      tod: "day",
-      handsShow: !0,
-      stops: [11, 22, 31.6, 38.4, 44.6],
-      run(i, e) {
-        ;
-        let t = bird.cage,
-          n = e.door,
-          s = vec(-3.9, 1.34, 0.34),
-          r = t.max.x - 4e-3,
-          a = t.min.y + 0.03,
-          o = vec(r, a + 0.07, t.c.z);
-        pov.walking = smooth(i, 4.4, 5) * (1 - smooth(i, 9.8, 10.6));
-        let c = smoother(i, 1, 3.2),
-          l = smoother(i, 3.2, 4.4),
-          h = track([[0, $r, [fr[0], fr[1] - 0.6, fr[2]], 52], [1, $r, [-1, 1, 0.4], 52], [3.2, [2.7, 1.12, 0.35], [-1, 1, 0.2], 52], [4.4, [2.45, 1.5, -0.1], [-2.5, 1, 0.2], 52], [6.6, [0.3, 1.5, -0.25], [-4.6, 0.95, 0], 50], [8.6, [-2.2, 1.46, 0.05], [-4.6, 0.9, 0], 48], [10.6, s.toArray(), o.toArray(), 46], [19, s.toArray(), o.toArray(), 44], [21, s.toArray(), [r - 0.08, a + 0.05, t.c.z], 42], [29, s.toArray(), [r - 0.06, a + 0.04, t.c.z], 40], [34, s.toArray(), [r + 0.02, a + 0.02, t.c.z], 40]], i);
-        pov.lid = i < 1.2 ? Math.max(0, 1 - smooth(i, 0.2, 1.1)) : 0;
-        let d = n ? n.piv.localToWorld(n.latchLocal.clone()) : o.clone(),
-          u = vec(-0.85, -0.3, -0.35).normalize();
-        if (i > 10.6 && i < 22) {
-          let F = d.clone().add(vec(0.24, -0.07, 0.06)),
-            V = d.clone().add(vec(0.035, 0, 0.012)),
-            k = d.clone().add(vec(0.11, -0.02, 0.03)),
-            W;
-          i < 13.6 ? W = F.clone().lerp(V, smoother(i, 11, 13.6) ** 0.8) : i < 15.2 ? W = V.clone().lerp(k, smoother(i, 13.6, 15.2)) : i < 18.4 ? W = k.clone().add(vec(6e-3 * Math.sin(i * 1.7), 4e-3 * Math.sin(i * 2.3), 5e-3 * Math.sin(i * 1.3))) : i < 19 ? W = k.clone().lerp(d, smoother(i, 18.4, 19)) : W = d.clone().add(vec(0, 4e-3 * smoother(i, 19, 19.3), 0)).lerp(d.clone().add(vec(0.12, -0.04, 0.04)), smoother(i, 20.4, 21.6));
-          let J = i < 13.4 ? 0 : i < 18.4 ? smooth(i, 13.4, 14.2) * (1 - smooth(i, 18.1, 18.4)) : 0,
-            le = i > 18.7 && i < 20.6 ? "pinch" : "relax";
-          hand("R", "pinch", le, W, u, vec(0, -1, 0), smoother(i, 10.6, 11.6) * (1 - smoother(i, 20.8, 21.8)), i > 18.7 && i < 20.6 ? smooth(i, 18.7, 19) : 0.35, 0.4, J > 0.01 ? V2(i, J) : null);
-        }
-        n && (n.piv.rotation.y = smoother(i, 19.2, 19.5) * 0.25 + smoother(i, 19.5, 20.8) * 1.3, n.piv.updateMatrixWorld(!0));
-        let f = vec(r + 0.075, a - 8e-3, t.c.z),
-          p = smoother(i, 34.4, 37.6),
-          b = s.clone().add(vec(-0.3, -0.075, 0)),
-          g = Math.exp(-Math.max(0, i - 37.1) * 5) * (i > 37.1 ? 1 : 0),
-          m = f.clone().lerp(b, p).add(vec(0, 3e-3 * Math.sin(i * 1.3) + 0.012 * g * Math.sin((i - 37.1) * 30), 8e-3 * g * Math.sin((i - 37.1) * 23)));
-        i > 28.6 && hand("R", "palm", "flat", m, vec(-1, -0.12, 0.08).normalize(), vec(0.05, 1, 0.1).normalize(), smoother(i, 28.6, 30.6), 1, 0.22), pov.palm = m;
-        let x = vec(t.c.x, bird.perchY + 55e-4, t.c.z),
-          _ = vec(t.c.x - 0.02, bird.floorY, t.c.z + 0.03),
-          v = vec(t.c.x + 0.05, bird.floorY, t.c.z - 0.01),
-          M = vec(t.max.x - 0.05, bird.floorY, t.c.z),
-          S = vec(t.max.x - 0.025, bird.floorY, t.c.z),
-          y = F => W2(F, s),
-          w,
-          R = null,
-          E = "Idle",
-          P = -Math.PI / 2 + 0.3,
-          N = null;
-        i < 23.5 ? (w = x, E = i < 20.8 ? "Idle" : "Idle2", P = i < 20.8 ? -Math.PI / 2 + 0.3 : MathUtils.lerp(-Math.PI / 2 + 0.3, Math.PI / 2 - 0.2, smoother(i, 21.2, 23))) : i < 24.1 ? (w = Pf(x, _, smoother(i, 23.5, 24.1), 0.02), P = Math.PI / 2 - 0.2) : i < 25.4 ? (w = _, R = bird.floorY, P = Math.PI / 2 - 0.3 + 0.3 * smoother(i, 24.4, 25.2)) : i < 25.9 ? (w = Pf(_, v, smoother(i, 25.4, 25.9)), P = Math.PI / 2) : i < 27 ? (w = v, R = bird.floorY, P = Math.PI / 2 + 0.2 * Math.sin(i * 2)) : i < 27.5 ? (w = Pf(v, M, smoother(i, 27, 27.5)), P = Math.PI / 2) : i < 31.8 ? (w = M, R = bird.floorY, P = y(M)) : i < 32.3 ? (w = M.clone().lerp(S, smoother(i, 31.8, 32.3)), R = bird.floorY, P = y(S)) : i < 32.9 ? (w = S.clone().lerp(M, smoother(i, 32.4, 32.9)), R = bird.floorY, P = y(S)) : i < 33.4 ? (w = M, R = bird.floorY, P = y(M)) : i < 34.1 ? (w = Pf(M, m, smoother(i, 33.4, 34.1), 0.04), P = y(m)) : (w = m.clone(), R = m.y, P = y(m) + 0.15 * Math.sin(i * 0.7) - 0.5 * g, E = i < 38.6 ? "Idle" : "Idle2", i > 40 && i < 41.6 ? (E = "Eat", P = y(m) + 0.9 * smoother(i, 39.6, 40.2)) : i >= 41.6 && i < 42.6 ? (E = "Idle", P = y(m) + 0.9 * (1 - smoother(i, 41.7, 42.5))) : i >= 42.6 && i < 43.6 ? (E = "Eat", P = y(m)) : i >= 43.6 && (E = "Idle", P = y(m), w.add(vec(-0.012 * smoother(i, 43.7, 44.3), 0, 0))));
-        let z = (i > 21 && i < 34 ? 0.3 * Math.sin(i * 1.9) * Math.sin(i * 0.7) : 0) + (i > 37.1 && i < 39 ? 0.45 * g : 0) + (i > 38.6 && i < 40 ? 0.3 * Math.sin(i * 3.1) : 0);
-        N = F => {
-          let V = F.root.getObjectByName("Head_011");
-          V && z && V.rotateZ(z);
-        };
-        let L = E === "Eat" ? (i < 42 ? i - 40 : i - 42.6) * 1.05 : pov.T * 0.8 % 3;
-        bird.ov = () => ({
-          pos: w.clone(),
-          y: R,
-          clip: E,
-          ct: L,
-          look: P,
-          post: N
-        });
-        let I = ending.palmF || (ending.feathers ? ending.palmF = makeFeather(zv, Cf) : null);
-        if (I) {
-          I.parent || scene.add(I), I.visible = i > 41.05;
-          let F = vec(s.x - w.x, 0, s.z - w.z).normalize();
-          if (i > 41.05 && i < 43.15) {
-            let V = bird.root.getObjectByName("Beak_012"),
-              k = bird.root.getObjectByName("Head_011"),
-              W = V ? V.getWorldPosition(vec(0, 0, 0)) : w.clone().add(vec(0, 0.05, 0)),
-              J = k ? k.getWorldPosition(vec(0, 0, 0)) : W.clone().add(vec(0, 0, -0.01)),
-              le = bird.root.getWorldPosition(vec(0, 0, 0)),
-              re = Math.max(0.012, W.clone().sub(le).setY(0).dot(F)),
-              X = W.clone().sub(le).setY(0).normalize(),
-              de = W.clone().addScaledVector(X, 5e-3).add(vec(0, -5e-3, 0)),
-              xe = F.clone().multiplyScalar(0.35).add(vec(0, -1, 0)).normalize();
-            orientFeather(I, de, xe, new Vector3().crossVectors(xe, vec(0, 1, 0)).normalize().lerp(F, 0.3).normalize());
-          } else if (i >= 43.15) {
-            let V = w.clone().addScaledVector(F, 0.04).add(vec(0, 0.014, 0)),
-              k = s.clone().sub(V).normalize();
-            V.addScaledVector(k, 0.014);
-            let W = new Vector3().crossVectors(k, vec(0, 1, 0)).normalize().add(vec(0, 0.45, 0)).normalize();
-            orientFeather(I, V.addScaledVector(W, -Cf * 0.5), W, k);
-          }
-        }
-        let U = windows[0].cas;
-        U && (U.piv.rotation.y = smoother(i, 37.1, 38.6) * 1.05 + 0.04 * Math.sin(i * 1.3) * smoother(i, 38.6, 40), U.gm.uniforms.uHoleOn.value = 1);
-        {
-          let F = outside();
-          F.G.visible = i > 36.9, F.sky.material.uniforms.uT.value = pov.T;
-        }
-        return i > 34.4 && (h.eye = s.clone(), h.look = m.clone().add(vec(0, 0.05, 0)), h.fov = MathUtils.lerp(40, 32, p), pov.focus = [0.5, 0.56, 0.12, 0.9 * p]), g > 0.01 && h.look.add(vec(0, 0.01 * g * Math.sin((i - 37.1) * 26), 0.025 * g)), h;
-      }
-    }, { id: "birdpov",
-      dur: 27,
-      tod: "day",
-      stops: [13.6, 19.6],
-      run(i, e) {
-        bird.gone = !0, pov.sorrow = smooth(i, 0, 0.6) * .7, pov.blur = i < 14 ? .3 - .05 * Math.sin(pov.T) : 0, pov.walking = 0, ending.sun && (ending.sun.intensity = 4.2);
-        let t = vec(-3.93, 0, 0.36),
-          n = -Math.PI / 2,
-          s = outside();
-        s.G.visible = !0, s.sky.material.uniforms.uT.value = pov.T;
-        let r = windows[0].cas;
-        r && (r.piv.rotation.y = 1.05 + 0.03 * Math.sin(pov.T * 0.9), r.gm.uniforms.uHoleOn.value = 1);
-        let a = null;
-        if (her.ready) {
-          {
-            poseHer("Opening", 0.15, t, n, null), a = F2();
-            let M = a.hp.clone().addScaledVector(a.up, 0.085).addScaledVector(a.fw, 0.07),
-              S = M.clone().addScaledVector(a.fw, 0.34).addScaledVector(a.up, -0.15).addScaledVector(a.rt, 0.05);
-            b_("Right", S.clone().addScaledVector(a.fw, -0.07).addScaledVector(a.up, -0.02), vec(0, 1, 0)), pov.birdCam = {
-              palm: S,
-              eyeC: M,
-              F: a
-            }, (!ending.tear || ending.tear.for !== "her") && (buildTear(a, {
-              side: -0.031,
-              h: 0.082
-            }), ending.tear.for = "her");
-          }
-          i >= 15.5 && poseHer("Opening", 0.15, vec(-4.12, 0, 0.42), n, null);
-        }
-        let o = smooth(i, 1.4, 3.6),
-          c = i < 4 ? 0 : Math.min(1, ((i - 4) / 9.5) ** 1.15 - 0.03 * Math.sin((i - 4) * 1.7) * smooth(i, 5, 6));
-        i < 15.5 ? runTear(Math.max(0, c), o) : x_();
-        let l = pov.birdCam;
-        if (!l) return {
-          eye: vec(-4, 1.5, 0.36),
-          look: vec(-3.9, 1.5, 0.36),
-          fov: 40,
-          raw: !0
-        };
-        let h = l.palm.clone().add(vec(0, 0.05, 0)),
-          d = l.eyeC.clone().addScaledVector(l.F.up, -0.02),
-          u = vec(winX - 0.2, (win.y0 + win.y0 + (win.y1 - win.y0) * 0.68) / 2 + 0.1, winZs[0] + win.w / 4);
-        if (i < 14) return {
-          eye: h.clone().add(vec(0, 2e-3 * Math.sin(pov.T * 3.1), 0)),
-          look: d.clone().add(vec(0, 3e-3 * Math.sin(pov.T * 1.7), 0)),
-          fov: 32,
-          raw: !0
-        };
-        if (i < 16) {
-          let M = smoother(i, 14, 16);
-          return {
-            eye: h,
-            look: d.clone().lerp(u, M).add(vec(0, 0.1 * Math.sin(Math.PI * M), 0.15 * Math.sin(Math.PI * M))),
-            fov: 38 + 12 * M,
-            raw: !0
-          };
-        }
-        let f = vec(winX - 0.25, 2.05, winZs[0] + 0.35),
-          p = new CatmullRomCurve3([h, vec(-4.3, 1.62, 0.55), vec(-4.95, 1.75, 0.62), u.clone().add(vec(-0.1, 0, 0)), vec(-6.4, 2.15, 0.9), vec(-8.6, 2.9, 1.6), vec(-11.5, 3.8, 2.6), vec(-15.5, 4.8, 3.6)], !1, "centripetal"),
-          b = smoother(i, 16, 26.6) ** 0.85,
-          g = p.getPointAt(b),
-          m = p.getPointAt(Math.min(1, b + 0.04)).add(vec(0, -0.14 * smoother(i, 17.5, 19), 0)),
-          x = smoother(i, 19.2, 21.6),
-          _ = m.clone().lerp(f, x),
-          v = Math.sin(pov.T * 2.4) * 0.025;
-        return {
-          eye: g.add(vec(0, 0.012 * Math.sin(pov.T * 9) * (1 - x * 0.6), 0)),
-          look: _.add(vec(0, 0, v)),
-          fov: 50 - 6 * x,
-          raw: !0
-        };
-      }
-    }, { id: "write",
-      dur: 44,
-      tod: "day",
-      warm: [-4, 1.6, 0.6],
-      warmI: 0.6,
-      handsShow: !0,
-      stops: [12.6, 20.2, 27.4],
-      run(i, e) {
-        bird.gone = !0;
-        let t = buildEnvelope2(),
-          n = tableDrawer(),
-          s = buildInk();
-        ending.feathers && fillFeathers();
-        let r = windows[0].cas;
-        r && (r.piv.rotation.y = 1.05 + 0.03 * Math.sin(pov.T * 0.9), r.gm.uniforms.uHoleOn.value = 1);
-        {
-          let R = outside();
-          R.G.visible = !0, R.sky.material.uniforms.uT.value = pov.T;
-        }
-        let a = vec(-3.76, 1.13, 0.02);
-        if (!t) return {
-          eye: a,
-          look: vec(-4.33, 0.74, 0.02),
-          fov: 44
-        };
-        let o = ending.topY ?? (ending.topY = Vv(-4.33, 0.02));
-        t.env.visible = !0, t.env.position.set(-4.335, o + 16e-4, 0.02), t.env.rotation.set(0, Math.PI / 2, 0), t.env.updateMatrixWorld(!0), s.visible = !0, s.position.set(-4.31, Vv(-4.31, -0.29), -0.29);
-        let c = s.position.clone().add(vec(0, 0.05, 0)),
-          l = i < 4.2 ? 0 : i < 12.5 ? smoother(i, 4.2, 12.5) * 0.999 + 0 : i < 13.6 ? 1 : i < 18.6 ? 1 + smoother(i, 13.6, 18.6) : 2;
-        t.U.uR.value = l;
-        let h = l <= 1 ? t.L1 : t.L2,
-          d = l <= 1 ? l : l - 1,
-          u = h[2] + (h[3] - h[2]) * 0.62,
-          f = i > 4.2 && i < 12.5 || i > 13.6 && i < 18.6,
-          p = f ? 0.012 * Math.sin(i * 29) + 6e-3 * Math.sin(i * 47) : 0,
-          b = f ? 12e-4 * Math.max(0, Math.sin(i * 7.3)) ** 6 : 0.012,
-          g = kh(MathUtils.lerp(h[0], h[1], Math.min(1, d + 4e-3)), u + p, b);
-        if (i < 4.2) {
-          let R = kh(0.85, 0.45, 0.05),
-            E = kh(t.L1[0], t.L1[2] + (t.L1[3] - t.L1[2]) * 0.62, 0.012);
-          i < 2.2 ? g = R.clone().lerp(c.clone().add(vec(0, 0.05, 0)), smoother(i, 1.2, 2.2)) : i < 3.4 ? g = c.clone().add(vec(0, 0.05 - 0.055 * Math.sin(Math.PI * smoother(i, 2.3, 3.3)), 0)) : g = c.clone().add(vec(0, 0.05, 0)).lerp(E, smoother(i, 3.4, 4.2));
-        } else i > 12.5 && i < 13.6 ? g = kh(t.L1[1], t.L1[2] + (t.L1[3] - t.L1[2]) * 0.62, 0.012).lerp(kh(t.L2[0], t.L2[2] + (t.L2[3] - t.L2[2]) * 0.62, 0.012), smoother(i, 12.5, 13.6)) : i >= 18.6 && (g = g.clone().add(vec(0.02, 0.03 * smoother(i, 18.6, 19.6), -0.02)));
-        let m = smoother(i, 21, 22.9) * 0.33;
-        n && slideTableDrawer(m), n && i > 20.2 && i < 24.4 && hand("L", "hook", "hook", n.knob.clone().add(vec(m + 0.028, -6e-3, 0)), vec(-1, -0.25, 0).normalize(), vec(0, -0.2, 1).normalize(), smoother(i, 20.2, 21) * (1 - smoother(i, 23.4, 24.4)), smoother(i, 20.6, 21) * (1 - smoother(i, 23, 23.4)), 0.5);
-        let x = ending.quill || (ending.feathers ? ending.quill = makeFeather(zv, Cf) : null),
-          _ = vec(0.12, 0.6, -0.79).normalize();
-        if (x) {
-          x.parent || scene.add(x), x.visible = !0;
-          let R = g,
-            E = _,
-            P = 0;
-          if (i > 22.9 && n) {
-            let z = vec((n.b.min.x + n.b.max.x) / 2 + m - 0.02, n.floorY + 0.028, (n.b.min.z + n.b.max.z) / 2 + 0.02),
-              L = vec(-0.45, 0, 0.9).normalize(),
-              I = z.clone().addScaledVector(L, -Cf / 2),
-              U = smoother(i, 22.9, 25.6);
-            R = g.clone().lerp(I, U), E = _.clone().lerp(L, U).normalize(), P = U;
-          }
-          let N = new Vector3().crossVectors(E, vec(0, 1, 0));
-          orientFeather(x, R, E, N.lengthSq() > 1e-4 ? N.normalize().lerp(vec(0, 1, 0), P) : vec(0, 1, 0)), i < 25.9 && hand("R", "pinch", "pinch", R.clone().addScaledVector(E, 0.017), (P > 0 ? E : vec(0.55, 0.78, -0.3).normalize()).clone().negate().add(vec(-0.25, -0.1, 0)).normalize(), vec(0.1, -0.45, 1).normalize(), smoother(i, 0.2, 1) * (1 - smoother(i, 25.6, 26.8)), 1 - smoother(i, 25.6, 25.9), 0.45, {
-            index: [30, 42, 24],
-            middle: [52, 70, 40],
-            ring: [66, 86, 50],
-            pinky: [70, 88, 52],
-            thumb: [32, 18, 26]
-          });
-        }
-        let v,
-          M = t.env.position.clone(),
-          S = n ? vec((n.b.min.x + n.b.max.x) / 2 + m, n.floorY, (n.b.min.z + n.b.max.z) / 2) : M,
-          y = M.clone().add(vec(0.13, 0.36, 0.025)),
-          w = S.clone().add(vec(0.12, 0.4, 0.03));
-        if (i < 27.4) v = track([[0, a.toArray(), [M.x, M.y, M.z], 46], [1.6, a.toArray(), [M.x + 0.01, M.y, M.z - 0.05], 42], [4, y.toArray(), [M.x - 5e-3, M.y, M.z + 0.01], 40], [12.5, y.clone().add(vec(-0.01, -0.03, 0)).toArray(), [M.x - 5e-3, M.y, M.z + 0.015], 36], [18.6, y.clone().add(vec(-0.015, -0.05, 0)).toArray(), [M.x - 5e-3, M.y, M.z + 0.015], 34], [20.2, y.clone().add(vec(-0.01, -0.03, 0)).toArray(), [M.x, M.y, M.z], 36], [23, w.toArray(), [S.x, S.y, S.z], 42], [27.4, w.clone().add(vec(-0.01, -0.03, 0)).toArray(), [S.x, S.y, S.z], 40]], i), i > 3 && (pov.focus = [0.5, 0.5, 0.2, 0.45 * smooth(i, 3, 4.5)]);else {
-          let R = smoother(i, 27.4, 32.5),
-            E = smoother(i, 32.5, 44),
-            P = 0.35 + 0.18 * E,
-            N = S.clone().add(vec(0.02 + 0.05 * Math.cos(P), 0.3 - 0.08 * E, 0.05 * Math.sin(P)));
-          v = {
-            eye: w.clone().add(vec(-0.01, -0.03, 0)).lerp(N, R),
-            look: S.clone().add(vec(-0.01, 0, 0.01)),
-            fov: MathUtils.lerp(40, 30, R) - 4 * E
-          }, pov.focus = [0.5, 0.5, 0.24, 0.45 + 0.1 * R], ending.dl && (ending.dl.intensity = 0.55 * R);
-        }
-        return ending.dl.position.copy(S).add(vec(-0.25, 0.9, 0.2)), ending.dl.target.position.copy(S), ending.dl.target.updateMatrixWorld(), i < 27.4 && (ending.dl.intensity = 0), pov.lid = i < 1.4 ? Math.max(0, 1 - smooth(i, 0.1, 1.3)) : 0, v;
-      }
-    }];
-var RATE = { drawer: 1.1, pick: 1.25, read: 1.2, place: 1.15, burn: 1.15, cage2: 1.25, birdpov: 1.35, write: 1.3 };
-var STOPS = { drawer: [8], pick: [3.6, 13.6], read: [8, 16, 24, 32.6], place: [10], burn: [10, 17.6], cage2: [10.8, 22.4, 31.6, 44.6], birdpov: [12.8, 25.4], write: [13, 20, 31] };
-var NEEDS = { drawer: ["hands"], pick: ["hands"], read: ["hands"], place: ["hands"], burn: [], cage2: ["hands", "robin", "feathers", "outside"], birdpov: ["her", "robin", "outside"], write: ["hands", "feathers", "outside"] };
+}, {
+  // the cage is opened, and the robin gives her a feather
+  id: "cage2", dur: 52, tod: "day",
+  run: cageScene
+}, {
+  // the robin sees her face, and her tears; then he goes
+  id: "birdpov", dur: 34.4, tod: "day",
+  run: birdScene
+}, {
+  // the last letter, and the drawer where all the feathers are
+  id: "write", dur: 42, tod: "day", warm: [-4, 1.6, .6], warmI: .6,
+  run: writeScene
+}];
+var RATE = { drawer: 1.1, pick: 1.25, read: 1.2, place: 1, burn: 1, cage2: 1.25, birdpov: 1, write: 1 };
+var STOPS = { drawer: [8], pick: [3.6, 13.6], read: [8, 16, 24, 32.6], place: [], burn: [13, 22, 32.4], cage2: [10.8, 22.6, 32.6, 39, 51.8], birdpov: [7.6, 14.7, 21.4], write: [18.4, 25.6] };
+var NEEDS = { drawer: ["hands"], pick: ["hands"], read: ["hands"], place: ["hands"], burn: [], cage2: ["hands", "robin", "feathers", "outside"], birdpov: ["face", "hands", "feathers", "her", "robin", "outside"], write: ["hands", "feathers", "outside"] };
+// the second evening: the song from 1:00, falling back behind the fire while the letter burns
+var SONG2 = { sofa: .5, warm: .52, pick: .44, read: .38, place: .4, burn: .15 };
+for (let b of beats) SONG2[b.id] && (b.song = SONG2[b.id], b.songAt = 10);
 for (let b of beats) RATE[b.id] && (b.rate = RATE[b.id]), STOPS[b.id] && (b.stops = STOPS[b.id]), NEEDS[b.id] && (b.needs = NEEDS[b.id]);
 window.__beats = beats;
 
@@ -2809,20 +2474,175 @@ function pullDrawer(t, i, s) {
   hand("R", "hook", "hook", t.knob.clone().add(vec(0, -.004, Math.min(s, .22) + .03)), vec(-.08, -.22, -1), vec(0, -1, .2), smoother(i, .1, 1.2) * (1 - smoother(i, 5.4, 6.3)), smoother(i, .8, 1.35) * (1 - smoother(i, 5.2, 5.6)), .7);
 }
 
+// ---------------------------------------------------------------- the robin's own movements
+/** quick, the way small birds move: a jump of the head, then stillness. K: [time, value] */
+function darts(K, t, w = .13) { let v = K[0][1]; for (let [a, b] of K) { if (t < a) break; v = MathUtils.lerp(v, b, smoother(t, a, a + w)); } return v; }
+var birdBone = n => (bird.B ||= {})[n] || (bird.B[n] = bird.root.getObjectByName(n));
+/** brings the tip of his beak to a place, bending the neck a little at every joint */
+function beakTo(at, k = 1, crown = null) {
+  if (k < .001) return;
+  let J = ["Head_011", "Neck_2_010", "Neck_1_01", "Spine_2_00"].map(birdBone), tip = birdBone("Tongue_2_end_015"), W = [.5, .42, .36, .13], was = J.map(j => j.quaternion.clone()), p = new Vector3(), e = new Vector3(), qw = new Quaternion(), qp = new Quaternion(), d = new Quaternion(), top = vec(0, 1, 0).applyQuaternion(J[0].getWorldQuaternion(qw).invert());
+  for (let n = 0; n < 9; n++) J.forEach((j, x) => {
+    j.getWorldPosition(p), tip.getWorldPosition(e); let a = e.clone().sub(p).normalize(), b = at.clone().sub(p).normalize(); d.setFromUnitVectors(a, b), d.slerp(new Quaternion(), 1 - W[x]);
+    j.getWorldQuaternion(qw), j.parent.getWorldQuaternion(qp), j.quaternion.copy(qp.invert().multiply(d.multiply(qw))), j.updateMatrixWorld(!0);
+  });
+  // the crown of the head is kept uppermost, however far round the neck has turned
+  if (crown) { let f = tip.getWorldPosition(e).sub(J[0].getWorldPosition(p)).normalize(), u = top.applyQuaternion(J[0].getWorldQuaternion(qw)), c = crown.clone(); u.addScaledVector(f, -u.dot(f)).normalize(), c.addScaledVector(f, -c.dot(f)).normalize(); d.setFromUnitVectors(u, c), J[0].parent.getWorldQuaternion(qp), J[0].quaternion.copy(qp.invert().multiply(d.multiply(qw))); }
+  J.forEach((j, x) => j.quaternion.copy(was[x].slerp(j.quaternion.clone(), k))), J[3].updateMatrixWorld(!0);
+}
+/** turns a bone about an axis of the bird himself (x: his left, y: up, z: forward) */
+function turnBone(n, axis, a) {
+  let b = birdBone(n); if (!b || !a) return; let w = axis.clone().applyQuaternion(bird.root.quaternion), qw = b.getWorldQuaternion(new Quaternion()), qp = b.parent.getWorldQuaternion(new Quaternion()).invert();
+  b.quaternion.copy(qp.multiply(new Quaternion().setFromAxisAngle(w, a).multiply(qw))), b.updateMatrixWorld(!0);
+}
+/** from the bird's own measure (metres, he stands at 0, looks along z) to the room */
+var ofBird = (x, y, z) => bird.root.localToWorld(vec(x, y, z));
+
+// ---------------------------------------------------------------- the cage is opened; the robin comes to her palm and gives his feather
+var GIFT = { rise: [33.2, 37], pluck: 40.4, out: 43.1, front: 44.2, down: 45.3, let: 46.5, shut: 49.9 };
+function cageScene(i, e) {
+  let t = bird.cage, n = e.door, D = DOORWAY, s = vec(-3.9, 1.34, .3), zc = (D.z0 + D.z1) / 2, sill = vec(D.x, bird.floorY, zc);
+  pov.walking = smooth(i, 4.4, 5) * (1 - smooth(i, 9.8, 10.6));
+  let tall = camera.aspect < .9, o = [D.x, .86, zc], h = track([[0, $r, [fr[0], fr[1] - .6, fr[2]], 52], [1, $r, [-1, 1, .4], 52], [3.2, [2.7, 1.12, .35], [-1, 1, .2], 52], [4.4, [2.45, 1.5, -.1], [-2.5, 1, .2], 52], [6.6, [.3, 1.5, -.25], [-4.6, .95, 0], 50], [8.6, [-2.2, 1.46, .05], [-4.6, .9, 0], 48], [10.6, s.toArray(), o, 46], [18.6, s.toArray(), o, 44], [21.6, [-3.88, 1.2, .24], [-4.46, .84, zc + .01], 42], [27, [-3.88, 1.16, .22], [-4.42, .83, zc + .01], 40], [33, [-3.88, 1.16, .22], [-4.4, .83, zc + .01], 39]], i);
+  pov.lid = i < 1.2 ? Math.max(0, 1 - smooth(i, .2, 1.1)) : 0;
+  // the door: she reaches, draws back, reaches again, and opens it right back against the cage
+  let swing = smoother(i, 19.2, 19.6) * .16 + smoother(i, 19.45, 21.7) * 2.5; n.piv.rotation.y = swing, n.piv.updateMatrixWorld(!0);
+  let d = n.piv.localToWorld(n.latchLocal.clone());
+  if (i > 10.6 && i < 22.4) {
+    let F = d.clone().add(vec(.24, -.07, -.03)), V = d.clone().add(vec(.04, 0, -.004)), k = d.clone().add(vec(.11, -.02, -.02)), W, u = vec(-.88, -.26, .3).normalize(), go = smoother(i, 20.3, 21.5), held = d.clone();
+    W = i < 13.6 ? F.clone().lerp(V, smoother(i, 11, 13.6) ** .8) : i < 15.2 ? V.clone().lerp(k, smoother(i, 13.6, 15.2)) : i < 18.2 ? k.clone().add(vec(.006 * Math.sin(i * 1.7), .004 * Math.sin(i * 2.3), .005 * Math.sin(i * 1.3))) : i < 19 ? k.clone().lerp(d, smoother(i, 18.2, 19)) : held;
+    // once it is moving she lets it go and it swings on by itself
+    if (i > 20.3) { let at = vec(D.x + .115, D.y0 + .085, zc - .03); W = at.add(vec(.12 * go, -.05 * go, -.13 * go)); if (i < 20.6) W.lerp(d, 1 - smoother(i, 20.3, 20.6)); }
+    let J = i < 13.4 ? 0 : i < 18.4 ? smooth(i, 13.4, 14.2) * (1 - smooth(i, 18.1, 18.4)) : 0, hold = i > 18.7 && i < 20.45;
+    hand("R", "pinch", hold ? "pinch" : "relax", W, u, vec(0, -1, 0), smoother(i, 10.6, 11.6) * (1 - smoother(i, 21, 22.2)), hold ? smooth(i, 18.7, 19) * (1 - smooth(i, 20.3, 20.45)) : .35, .4, J > .01 ? V2(i, J) : null);
+  }
+  // her palm: held just below the doorway, its fingertips short of the bars; then lifted to the height of her eyes
+  let near = vec(D.x + .128, bird.floorY - .004, zc - .012), up = smoother(i, ...GIFT.rise), eyeAt = vec(-3.88, 1.36, .22), high = eyeAt.clone().add(vec(tall ? -.31 : -.33, -.074, .012)), gust = i > 37.4 ? Math.exp(-(i - 37.4) * 2.2) : 0;
+  let m = near.clone().lerp(high, up).add(vec(.02 * Math.sin(Math.PI * up), .0016 * Math.sin(i * 1.3) + .0011 * Math.sin(i * 2.9), .0012 * Math.sin(i * 1.7) + .004 * gust * Math.sin((i - 37.4) * 13)));
+  let f0 = vec(-1, -.05, .1), f1 = vec(-.62, .02, .78), give = i > 31.2 && i < 31.8 ? .004 * Math.sin((i - 31.2) / .6 * Math.PI) : 0; m.y -= give;
+  if (i > 24.2) hand("R", "palm", "flat", m.clone().add(vec(.16, -.06, -.1).multiplyScalar(1 - smoother(i, 24.2, 27))), f0.lerp(f1, up).normalize(), vec(.02 + .3 * up, 1, .03).normalize(), smoother(i, 24.2, 25.8), 1, .3, CUPPED(i), { bend: .75, fore: .24 });
+  pov.palm = m;
+
+  // ---- the robin
+  let step0 = vec(t.c.x, bird.perchY + .0055, t.c.z), fl = vec(t.c.x + .015, bird.floorY, zc), ed = vec(D.x - .035, bird.floorY, zc), lip = vec(D.x - .004, bird.floorY + .0025, zc), P0 = up > .02 || i > 33 ? palmSpot("feet", 0, 0) : m.clone().add(vec(0, .0005, 0)), her1 = W2(P0, eyeAt), hop = (a, b, u, c) => a.clone().lerp(b, u).add(vec(0, Math.sin(Math.PI * u) * c, 0));
+  let w, feet = null, clip = "Idle", out = Math.PI / 2, face = -Math.PI / 2 + .3, G = GIFT, T = i;
+  if (i < 23) w = step0, face = i < 20.8 ? -Math.PI / 2 + .3 : MathUtils.lerp(-Math.PI / 2 + .3, out - .2, smoother(i, 21.2, 21.6)), clip = i < 20.8 ? "Idle" : "Idle2";
+  else if (i < 23.45) w = hop(step0, fl, smoother(i, 23, 23.45), .02), face = out - .2, clip = "Fly";
+  else if (i < 26.2) w = fl, feet = bird.floorY, face = out + darts([[0, -.2], [24.3, .25], [25.2, 0]], i);
+  else if (i < 26.5) w = hop(fl, ed, (i - 26.2) / .3, .016), face = out;
+  else if (i < 28.6) w = ed, feet = bird.floorY, face = out + darts([[0, 0], [27.1, .2], [27.8, -.05]], i);
+  else if (i < 28.86) w = hop(ed, lip, (i - 28.6) / .26, .013), face = out;
+  else if (i < 30.9) w = lip, feet = lip.y, face = out + darts([[0, -.05], [29.6, .12]], i);
+  else if (i < 31.35) w = hop(lip, P0, smooth(i, 30.9, 31.35), .035), face = out, clip = "Fly", T = i * 1.6;
+  else {
+    // on her palm: he turns side-on to preen, then to her again
+    w = P0.clone(), feet = P0.y;
+    let side = her1 + 1.02, F0 = i < 33 ? MathUtils.lerp(out, her1 + .35, smoother(i, 31.9, 32.05)) : her1 + .35;
+    face = i < 39 ? F0 : darts([[0, her1 + .35], [39.2, side], [G.front, her1 + .5], [48.2, her1 + .16]], i, .22);
+    if (i > 39.2 && i < 39.42 || i > G.front && i < G.front + .22) feet = null, w.y += .006 * Math.sin(Math.PI * ((i > 42 ? i - G.front : i - 39.2) / .22));
+    w.add(vec(Math.sin(face), 0, Math.cos(face)).multiplyScalar(-.012 * smoother(i, 47.3, 47.5) - .01 * smoother(i, G.down, G.down + .3)));
+  }
+  let quick = i > 31.35 && i < 39 || i >= 48;
+  bird.ov = () => ({ pos: w.clone(), y: feet, clip, ct: clip === "Fly" ? T : i > 31.35 ? .4 + .22 * Math.sin(pov.T * 1.1) : pov.T * .8 % 3, look: face, post: b => robinActs(i, quick, eyeAt) });
+
+  // ---- the window blows open
+  let U = windows[0].cas; U && (U.piv.rotation.y = smoother(i, 37.3, 38.8) * 1.05 + .04 * Math.sin(i * 1.3) * smoother(i, 38.8, 40), U.gm.uniforms.uHoleOn.value = 1);
+  { let F = outside(); F.G.visible = i > 37.1, F.sky.material.uniforms.uT.value = pov.T; }
+  // at the height of her eyes, the robin and the open sky behind him; then her eyes close
+  if (i > 31.4) {
+    let a = smoother(i, 31.6, 37), at = m.clone().add(vec(0, .043 + .004 * a, 0)); h.eye.lerp(eyeAt, a), h.look.lerp(at, smoother(i, 31.4, 33.4)), h.fov = MathUtils.lerp(39, tall ? 33 : 27, a), pov.focus = [.5, .52, tall ? .2 : .16, .85 * smoother(i, 35, 37.4)];
+    if (i > 40) h.look.add(vec(0, -.008 * smoother(i, 45, 46.4) + .004 * smoother(i, 47, 48.5), 0)), h.fov -= 3 * smoother(i, 40, 46);
+    gust > .02 && h.look.add(vec(0, .006 * gust * Math.sin((i - 37.4) * 17), .01 * gust));
+    pov.wet = .5 * smoother(i, 46.6, 49.4), pov.lid = i > 47 ? Math.max(shutAt(i, 48.3, .3) * .95, smooth(i, G.shut, G.shut + 1.5) * 1.02) : 0;
+  }
+  return h;
+}
+var shutAt = (i, c, w) => { let d = Math.abs(i - c) / w; return d > 1 ? 0 : Math.cos(d * Math.PI / 2) ** 2; };
+/** the palm a little hollowed, as one holds something that must not fall */
+var CUPPED = i => { let b = Math.sin(i * 1.1) * 1.2; return { index: [9 + b, 13, 8], middle: [7 + b, 12, 8], ring: [9 + b, 14, 9], pinky: [15 + b, 17, 10], thumb: [4, 6, 6] }; };
+/** the feather: loose under the folded wing, drawn out by the beak, carried round, laid along her fingers */
+function robinActs(i, quick, eyeAt) {
+  let G = GIFT, I = ending.palmF || (ending.feathers ? ending.palmF = makeFeather(zv, Cf) : null), ts = i - G.pluck, tip = () => birdBone("Tongue_2_end_015").getWorldPosition(vec(0, 0, 0));
+  I && (I.parent || scene.add(I), I.visible = i > G.pluck + .9);
+  // looking about: small, sudden turns of the head
+  if (i > 21 && i < G.pluck || i > G.let + .7) {
+    let yaw = darts([[0, 0], [23.7, .5], [24.6, -.4], [25.6, .1], [26.9, -.45], [27.6, .3], [28.3, 0], [29.2, .4], [30, -.3], [30.5, 0], [31.9, -.35], [32.4, -.1], [33.6, .5], [34.6, -.3], [35.5, -.35], [37.5, .9], [38.5, -.1], [39.1, 0], [47.6, -.3], [48.6, -.12]], i, .1), roll = darts([[0, 0], [25.2, .3], [26.9, 0], [29.2, -.35], [30.4, 0], [32.4, .42], [34, 0], [35.6, -.3], [37.4, 0], [47.6, .45], [48.7, .28]], i, .12);
+    turnBone("Neck_2_010", vec(0, 1, 0), yaw * .4), turnBone("Head_011", vec(0, 1, 0), yaw * .6), turnBone("Head_011", vec(0, 0, 1), roll);
+  }
+  if (i <= G.pluck - .05 || i > G.let + 1) return I && i > G.let && laid(I, 1);
+  // he reaches back over his shoulder to the wing nearest her eyes, nibbles along it, takes hold, and pulls
+  let reach = smoother(i, G.pluck, G.pluck + .38), back = 1 - smoother(i, G.out, G.out + .42), rs = reach * back, nib = smooth(ts, .45, .6) * (1 - smooth(ts, 1.5, 1.7)), pull = smoother(i, G.pluck + 2.05, G.out - .08), tug = smooth(ts, 1.75, 1.95) * (1 - pull);
+  let sd = -1, arc = smoother(i, G.pluck, G.pluck + .42) * back, A = ofBird(0, .062, .039), B = ofBird(sd * .036, .066, .012), C = ofBird(sd * (.0285 + .004 * pull), .0525 + .0016 * Math.sin(i * 23) * nib + .010 * pull, -.0115 + .0045 * Math.sin(i * 5.1) * nib + .016 * pull), bow = smoother(i, G.down, G.down + .55) * (1 - smoother(i, G.let + .35, G.let + .75));
+  turnBone("R_Humerus_0111", vec(0, 0, 1), -.2 * rs), turnBone("R_Humerus_0111", vec(0, 1, 0), .1 * rs);
+  if (rs > .001) { let at = arc < .5 ? A.clone().lerp(B, arc * 2) : B.clone().lerp(C, arc * 2 - 1); at.addScaledVector(ofBird(0, 0, 0).sub(ofBird(sd * .3, -.5, .5)).normalize(), -.0022 * tug * Math.sin(i * 38)); beakTo(at, Math.min(1, arc * 3), vec(0, 1, 0).addScaledVector(ofBird(sd, 0, 0).sub(ofBird(0, 0, 0)).normalize(), .35)); turnBone("Spine_2_00", vec(0, 0, 1), .07 * rs + .05 * pull * back); }
+  if (bow > .001) { turnBone("Spine_1_09", vec(1, 0, 0), .34 * bow), turnBone("Spine_2_00", vec(1, 0, 0), .3 * bow); let g = giftPlace(); beakTo(g.at.clone().add(vec(0, .004, 0)), bow, 0); }
+  bird.root.updateMatrixWorld(!0);
+  if (!I || i < G.pluck + .9) return;
+  if (i >= G.let) return laid(I, smooth(i, G.let, G.let + .5));
+  // held near the quill's end. First it lies along the wing; free of it, it swings, and hangs across the beak
+  let wing = ofBird(sd * .019, .027, -.043).sub(ofBird(sd * .024, .052, .006)).normalize(), beak = tip().sub(birdBone("Head_011").getWorldPosition(vec(0, 0, 0))).normalize(), left = new Vector3().crossVectors(vec(0, 1, 0), beak).normalize();
+  let free = smoother(i, G.out - .25, G.out + .5), since = Math.max(0, i - G.out - .4), rock = Math.exp(-since * 2.6) * Math.sin(since * 13) * .28, hang = left.clone().multiplyScalar(-.8).addScaledVector(vec(0, 1, 0), -.42 + rock).addScaledVector(beak, .1).normalize(), dir = wing.clone().lerp(hang, free).normalize();
+  let g = giftPlace(), down = smoother(i, G.down + .1, G.down + .75); dir.lerp(g.dir, down * .85).normalize();
+  let at = tip().addScaledVector(beak, -.0035).addScaledVector(dir, -.008), nrm = vec(0, 1, 0).addScaledVector(beak, -.4 * (1 - down));
+  // while it is still under the other feathers only its end shows
+  let shown = .62 + .38 * smoother(i, G.pluck + 1.9, G.out); I.scale.setScalar(Cf * GIFTSIZE * shown);
+  orientFeather(I, at, dir, nrm), I.visible = ts > 1.72;
+}
+var GIFTSIZE = .92;
+/** a place on the skin of her palm: f metres towards her, l to her left; found once, then kept with the hand */
+var spots = {};
+function palmSpot(name, f, l) {
+  let H = pov.hands && pov.hands.R, F = vec(camera.position.x - pov.palm.x, 0, camera.position.z - pov.palm.z).normalize(), S = new Vector3().crossVectors(vec(0, 1, 0), F).negate(), p = pov.palm.clone().addScaledVector(F, f).addScaledVector(S, l);
+  if (!H || !H.anchor.visible || pov.local < 37.3) return p;
+  if (!spots[name]) { let ray = new Raycaster(p.clone().add(vec(0, .06, 0)), vec(0, -1, 0), 0, .1), skin = []; H.root.updateMatrixWorld(!0), H.root.traverse(o => { o.isSkinnedMesh && (o.computeBoundingSphere(), o.computeBoundingBox(), skin.push(o)); }); let h = ray.intersectObjects(skin, !1)[0]; spots[name] = H.anchor.worldToLocal(h ? h.point : p); }
+  return H.anchor.localToWorld(spots[name].clone());
+}
+/** where the feather comes to rest: across her palm in front of his feet */
+function giftPlace() {
+  let a = palmSpot("quill", .026, -.024), b = palmSpot("vane", .034, .02), f = vec(camera.position.x - a.x, 0, camera.position.z - a.z).normalize(); return { at: a.add(vec(0, .0016, 0)), dir: b.add(vec(0, .0022, 0)).sub(a).normalize(), f };
+}
+function laid(I, k) {
+  let g = giftPlace(), r = Math.exp(-k * 4) * Math.sin(k * 14) * .16; I.scale.setScalar(Cf * GIFTSIZE);
+  let dir = g.dir.clone().add(vec(0, .1 * (1 - k), 0)).normalize(), n = vec(0, 1, 0).addScaledVector(g.f, .55 + r + .03 * Math.sin(pov.T * 1.3)); I.visible = !0, orientFeather(I, g.at.clone().addScaledVector(g.dir, -.006).add(vec(0, .0035 * (1 - k), 0)), dir, n);
+}
+
+// ---------------------------------------------------------------- her hand on the envelope, her hand in the music
+/** her whole hand passes over the words: the four fingers lie together, soft, their pads on the paper, and trail
+    a little behind the wrist. Two slow strokes, then the hand comes to rest on them.
+    m(x, y, z): a point of the envelope; X, Y, Z: its right, its face, its lower side; T: where the writing is */
+function caress(t, m, X, Y, Z, w, h, T) {
+  let keys = [[1.1, T[0] - .06, .62, 1], [2.3, T[0] + .02, .40, 0], [5.9, T[1] + .06, .44, 0], [6.7, T[1] - .02, .5, 1], [7.7, T[0] + .06, .64, 0], [10.6, T[1] - .10, .60, 0], [12.4, T[1] - .12, .585, 0]], k = 0;
+  for (; k < keys.length - 2 && t > keys[k + 1][0];) k++;
+  let a = keys[k], b = keys[k + 1], u = smooth(t, a[0], b[0]), px = MathUtils.lerp(a[1], b[1], u), py = MathUtils.lerp(a[2], b[2], u) + .012 * Math.sin(u * Math.PI) * (k === 1 || k === 4 ? -1 : 0), lift = MathUtils.lerp(a[3], b[3], u), vx = (b[1] - a[1]) / (b[0] - a[0]) * 6 * u * (1 - u);
+  // the pads press a little more in the middle of a stroke; each finger follows the one before it
+  let soft = n => 3.2 * Math.sin(t * 1.15 - n * .55) * (1 - .5 * lift), drag = MathUtils.clamp(vx * 26, -5, 6), pose = { index: [13 + soft(0) + drag, 12, 7], middle: [9 + soft(1) + drag, 13, 7], ring: [11 + soft(2) + drag, 14, 8], pinky: [17 + soft(3) + drag, 17, 10], thumb: [8, 10, 12] };
+  let at = m((px - .5) * w, .0078 + .022 * lift, (py - .5) * h), f = Z.clone().multiplyScalar(-.80).addScaledVector(X, -.62).addScaledVector(Y, -.16 - .10 * lift).normalize(), pl = Y.clone().multiplyScalar(-1).addScaledVector(X, -.10).normalize();
+  hand("R", "tips", "flat", at, f, pl, smoother(t, .5, 2.2) * (1 - smoother(t, 11.4, 12)), 1, .3, pose, { bend: .5 });
+}
+/** lying by the fire she holds one hand out to the music; the fingers rise and fall one after another with the beat */
+function swayHand(eye, look, k) {
+  if (k < .01) return;
+  let b = sound.songBeat() * Math.PI, F = look.clone().sub(eye).normalize(), R = new Vector3().crossVectors(F, vec(0, 1, 0)).normalize(), U = new Vector3().crossVectors(R, F), slow = Math.sin(b / 2), tall = camera.aspect < .9;
+  let at = eye.clone().addScaledVector(F, tall ? .46 : .43).addScaledVector(R, (tall ? .062 : .12) + .019 * slow).addScaledVector(U, (tall ? -.105 : -.088) + .008 * Math.sin(b + .5)).addScaledVector(U, -.05 * (1 - k));
+  let f = F.clone().multiplyScalar(.62).addScaledVector(U, .55 + .05 * Math.sin(b + 1)).addScaledVector(R, -.42 + .2 * Math.sin(b / 2 + .7)).normalize(), pl = U.clone().multiplyScalar(-.55).addScaledVector(F, .62).addScaledVector(R, -.38 + .16 * Math.sin(b / 2 - .4)).normalize();
+  let wave = n => .5 + .5 * Math.sin(b - n * .75), g = (n, c) => { let q = wave(n); return [c[0] + 17 * q, c[1] + 20 * q, c[2] + 11 * q]; };
+  hand("R", "palm", "relax", at, f, pl, k, 1, .35, { index: g(0, [2, 7, 4]), middle: g(1, [5, 9, 6]), ring: g(2, [8, 12, 8]), pinky: g(3, [8, 13, 9]), thumb: [2 + 5 * wave(1.5), 5 + 5 * wave(2), 6] }, { bend: .55 });
+}
+
 // ---------------------------------------------------------------- the tea
 function teaScene(i, e) {
   let t = e.pot, n = e.cup, dt = Math.min(.1, Math.max(0, pov.T - (pour.lastT ?? pov.T)));
   pour.lastT = pov.T;
-  if (i < 3.3) pour.fill = 0, pour.drive = 0, pour.tilt = 0, pour.done = !1, pour.head = 0, pour.tail = 0;
-  pour.active = !pour.done && Math.abs(i - 3.8) < .06 && Math.abs(film.target - film.G) < .02;
-  // each swipe tips the pot; it rights itself when the swiping stops
-  pour.drive *= Math.exp(-dt * .95);
-  let want = pour.active ? Math.min(1, pour.drive) : 0;
-  pour.tilt += (want - pour.tilt) * Math.min(1, dt * 3.2);
+  if (i < 2.6) pour.fill = 0, pour.tilt = 0, pour.done = !1, pour.head = 0, pour.tail = 0;
+  // pour.want: how full she means the cup to be. Every swipe asks for a third of a cup, however quick or
+  // slow it was, also while she is still reaching for the pot; the pot stays tipped until it is poured.
+  pour.active = !pour.done && Math.abs(i - 3.8) < .06;
+  let want = pour.active ? (pour.fill < pour.want - .004 ? 1 : pour.want > 0 ? .2 : 0) : 0;
+  pour.tilt += (want - pour.tilt) * Math.min(1, dt * (want > pour.tilt ? 4.2 : 3.2));
   let flow = smooth(pour.tilt, .3, .62);
   // the tea leaves the spout, falls, and only then begins to gather in the cup
   if (flow > .02) pour.head = Math.min(1, pour.head + dt * 5), pour.tail = 0; else pour.tail = Math.min(1, pour.tail + dt * 5), pour.tail >= 1 && (pour.head = 0, pour.tail = 0);
-  if (pour.active && pour.head >= 1) { pour.fill = Math.min(1, pour.fill + dt * .19 * flow); if (pour.fill >= 1) pour.done = !0, pour.active = !1, pour.drive = 0, setTimeout(() => step(1), 1100); }
+  if (pour.active && pour.head >= 1) { pour.fill = Math.min(1, pour.fill + dt * .25 * flow); if (pour.fill >= 1) pour.done = !0, pour.active = !1, pour.want = 0, setTimeout(() => beats[film.cur].id === "tea" && step(1), 1100); }
   i > 4.3 && !pour.active && (pour.fill = 1, pour.done = !0);
   pour.snd = pour.head >= 1 ? flow * .5 : 0;
   let o = pour.fill, cam = track([[0, [-2.3, 1.4, -2.86], [n.c.x + .09, n.top, n.c.z], 42], [3.8, [-2.31, 1.3, -2.98], [n.c.x + .05, n.top + .03, n.c.z], 36], [5, [-2.31, 1.3, -2.98], [n.c.x + .05, n.top + .03, n.c.z], 36], [8.6, [-2.33, 1.27, -3.08], [n.c.x + .01, n.top + .015, n.c.z], 30], [13, [-2.33, 1.31, -3], [n.c.x, n.top + .02, n.c.z], 31]], i);
@@ -2880,17 +2700,206 @@ function warmScene(i, e) {
 }
 
 // ---------------------------------------------------------------- the letter given to the fire
+// The sheet's fall is recorded from a small simulation of real letter paper (scripts/hardest-gift/letter-fall.c):
+// held by its lower edge, tossed, slowed by the air, lifted a moment by the fire's warmth, come to rest across the log.
+var PLACE = { end: [[.27, .98, -2.74], [.08, .33, -3.5], 44] };
+/** which moment of the recording belongs to second i of the scene; the fall itself plays a little slower than life */
+function fallTime(i) {
+  let hold = 1.42 + .36 * Math.sin(i * .95 - 1), a = 5.2, b = 6, g = 2.4;
+  if (i < a) return hold; if (i < b) return MathUtils.lerp(1.42 + .36 * Math.sin(a * .95 - 1), 1.75, smooth(i, a, b));
+  let up = b + (g - 1.75) / .85; return i < up ? 1.75 + (i - b) * .85 : Math.min(3.967, g + (i - up) * (.58 + .3 * smooth(i, up + 1, up + 2.4)));
+}
 function placeScene(i, e) {
-  let t = e.sheet, cam = track([[0, [.05, 1.5, -2.12], [.04, .85, -3.3], 48], [1.6, [.05, 1.5, -2.14], [.04, .8, -3.32], 48], [5.6, [.06, .98, -2.62], [0, .2, -3.38], 46], [8.5, [.06, .96, -2.64], [0, .16, -3.38], 42], [11, [.06, .95, -2.66], [0, .16, -3.38], 38]], i);
-  // she kneels with it held before her, then lets it down onto the hearth; it never leaves her sight
-  let ahead = cam.look.clone().sub(cam.eye).normalize(), held = cam.eye.clone().addScaledVector(ahead, .5).add(vec(.015, -.055 + Math.sin(i * 1.1) * .003, 0)), rest = vec(0, .142, -3.36), c = smoother(i, 4.6, 7.2);
-  let up = new Vector3().crossVectors(vec(1, 0, 0), ahead).normalize(), qa = lookQ(vec(0, 0, 0), ahead, vec(0, 1, 0)).multiply(new Quaternion().setFromEuler(new Euler(Math.PI / 2 - .12, 0, .05))), qb = new Quaternion().setFromEuler(new Euler(.42, .04, 0));
-  t.visible = !0, e.sheetU.uTh.value = 9, t.position.copy(held).lerp(rest, c), t.position.y += Math.sin(Math.PI * c) * .05, t.quaternion.copy(qa).slerp(qb, c), t.updateMatrixWorld(!0);
-  t.material.emissiveIntensity = 1 + 11 * (1 - smooth(i, 4.8, 6.6)), pov.fireBoost = .16 - .08 * smooth(i, 2, 4) + .3 * smooth(i, 7, 8.6);
-  let l = t.localToWorld(vec(.05, .002, letterSheet.size[1] / 2 - .012)), f = vec(0, -.35, -1).applyQuaternion(t.quaternion).normalize();
-  hand("R", "pinch", "pinch", l, f, vec(0, -1, 0).applyQuaternion(t.quaternion), smoother(i, 0, .8) * (1 - smoother(i, 7.4, 8.6)), 1 - smoother(i, 7.1, 7.5), .5);
+  let t = fallTime(i), end = vec(.07, 1.27, -2.60), cam = track([[0, [.05, 1.5, -2.12], [.03, 1.02, -2.72], 50], [3.4, end.toArray(), [0, .82, -3.12], 50], [6.4, end.toArray(), [0, .82, -3.16], 50], [8.6, [.16, 1.12, -2.66], [.06, .42, -3.48], 46], [11.4, ...PLACE.end]], i), away = cam.eye.clone().sub(end).multiplyScalar(1 - smooth(i, 3.2, 3.6));
+  if (i > 3.6) away.set(0, 0, 0); away.y += .0025 * Math.sin(i * 1.3) * (1 - smooth(i, 5, 5.6));
+  e.sheet.visible = !0, e.sheetU.uTh.value = 9, layPaper(e, t, away);
+  // the eye follows the paper down
+  let mid = onPaper(.5, .5, 0), f = smoother(i, 6.5, 7.3) * (1 - smoother(i, 8.8, 10.6)); cam.look.lerp(mid, f * .75);
+  e.sheet.material.emissiveIntensity = 1 + 7 * (1 - smooth(i, 6.6, 7.8)), pov.fireLow = 1 - smooth(i, 8.4, 10.4), pov.fireBoost = .05 - .044 * smooth(i, 6.9, 7.5) + .374 * smooth(i, 8.5, 10.4), e.sheetU.uOver.value = .0008 * smooth(i, 7.5, 8);
+  // thumb on top, fingers beneath, until it leaves them; the open hand follows it a moment and then drops away
+  let G = FALL.grip ||= {}, off = Math.max(0, t - 2.4); if (off < .001) G.at = onPaper(.571, .955, .001), G.up = onPaper(.571, .80, .001).sub(onPaper(.571, .97, .001)).normalize(), G.n = onPaper(.571, .95, .02).sub(onPaper(.571, .95, 0)).normalize();
+  if (G.at) { let k = 1 - Math.exp(-off * 6), at = G.at.clone().add(vec(.012 * k, .05 * k - .16 * smoother(off, .15, 1.1), -.09 * k + .10 * smoother(off, .15, 1.1))), d = G.up.clone().multiplyScalar(.95).addScaledVector(G.n, -.25 + .25 * k).normalize();
+    hand("R", "pinch", off > 0 ? "relax" : "pinch", at, d, G.n.clone().negate().addScaledVector(d, .2), smoother(i, 0, .8) * (1 - smoother(off, .35, 1.2)), 1, .45, null, { bend: .6 }); }
   return cam;
 }
+/** bends the sheet to a moment of the recording (seconds), moved by off; between the recorded points it is smooth */
+function layPaper(e, t, off) {
+  let F = FALL, key = t.toFixed(4) + (off ? off.x.toFixed(4) + off.y.toFixed(4) + off.z.toFixed(4) : ""); if (!F.data || F.key === key) return; F.key = key;
+  let T = F.times, k = 0; for (; k < T.length - 2 && t > T[k + 1];) k++;
+  let u = MathUtils.clamp((t - T[k]) / (T[k + 1] - T[k]), 0, 1), n = 945, A = F.data, G = F.grid ||= new Float32Array(n), ox = off ? off.x : 0, oy = off ? off.y : 0, oz = off ? off.z : 0;
+  for (let q = 0; q < n; q += 3) G[q] = (A[k * n + q] * (1 - u) + A[(k + 1) * n + q] * u) / 2e4 + ox, G[q + 1] = (A[k * n + q + 1] * (1 - u) + A[(k + 1) * n + q + 1] * u) / 2e4 + oy, G[q + 2] = (A[k * n + q + 2] * (1 - u) + A[(k + 1) * n + q + 2] * u) / 2e4 - 3.2 + oz;
+  let m = e.sheet, P = m.geometry.attributes.position, N = m.geometry.attributes.normal, p = new Vector3(), a = new Vector3(), b = new Vector3();
+  for (let y = 0, x = 0; y <= F.H; y++) for (let i = 0; i <= F.W; i++, x++) paperAt(i / F.W, y / F.H, p, a, b), P.setXYZ(x, p.x, p.y, p.z), a.cross(b).normalize(), N.setXYZ(x, a.x, a.y, a.z);
+  P.needsUpdate = N.needsUpdate = !0, m.position.set(0, 0, 0), m.quaternion.identity(), m.frustumCulled = !1, m.updateMatrixWorld(!0);
+}
+var FALL = { W: PHONE ? 44 : 70, H: PHONE ? 62 : 100, times: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, ...Array.from({ length: 42 }, (_, k) => (59 + k) / 30), 3.4, 3.467, 3.567, 3.667, 3.767, 3.867, 3.967] };
+{ let w = (t, o) => { let a = t * t, b = a * t; o[0] = (-t + 2 * a - b) / 2, o[1] = (2 - 5 * a + 3 * b) / 2, o[2] = (t + 4 * a - 3 * b) / 2, o[3] = (b - a) / 2; }, d = (t, o) => { let a = t * t; o[0] = (-1 + 4 * t - 3 * a) / 2, o[1] = (-10 * t + 9 * a) / 2, o[2] = (1 + 8 * t - 9 * a) / 2, o[3] = (3 * a - 2 * t) / 2; }, U = [0, 0, 0, 0], V = [0, 0, 0, 0], dU = [0, 0, 0, 0], dV = [0, 0, 0, 0];
+  // u to the right, v from the top of the page down; down and right are the directions along it
+  FALL.at = (u, v, p, down, right) => { let G = FALL.grid, x = Math.min(13.999, Math.max(0, u * 14)), y = Math.min(19.999, Math.max(0, v * 20)), i = Math.floor(x), j = Math.floor(y); w(x - i, U), w(y - j, V), d(x - i, dU), d(y - j, dV); p.set(0, 0, 0), down && down.set(0, 0, 0), right && right.set(0, 0, 0);
+    for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { let q = (Math.min(20, Math.max(0, j + b - 1)) * 15 + Math.min(14, Math.max(0, i + a - 1))) * 3, k = U[a] * V[b]; p.x += G[q] * k, p.y += G[q + 1] * k, p.z += G[q + 2] * k; if (down) { let e = U[a] * dV[b], f = dU[a] * V[b]; down.x += G[q] * e, down.y += G[q + 1] * e, down.z += G[q + 2] * e, right.x += G[q] * f, right.y += G[q + 1] * f, right.z += G[q + 2] * f; } } return p; }; }
+var paperAt = (u, v, p, a, b) => FALL.at(u, v, p, a, b);
+/** a point of the sheet as it lies now, h metres off its face */
+function onPaper(u, v, h) { let p = new Vector3(), a = new Vector3(), b = new Vector3(); if (!FALL.grid) return vec(0, .3, -3.5); paperAt(u, v, p, a, b); return p.addScaledVector(a.cross(b).normalize(), h); }
+
+// ---------------------------------------------------------------- what the robin sees
+// Her face, from as near as he stands: made in Blender from her own model (scripts/hardest-gift/face.py) with real
+// eyelids, lashes and hair, and laid here over its true relief so that it has depth when he moves. Her eyelids are a
+// row of pictures; the tears are drawn on the skin as they would run: they gather along the lower lid, spill at the
+// inner corner when the eyes close, and slide down beside the nose, stopping and slipping, leaving the skin wet.
+var CRY = { shut: [8, 9.7], one: 9.1, two: 10.9, stay: 14.9, nuzzle: [15.1, 16.1, 19.5, 20.7], fly: 21.8 };
+var EYES = vec(-3.79, 1.36, .22);
+function facePlate() {
+  if (ending.face) return ending.face; let X = ending.facePics; if (!X) return null;
+  let J = X.info, N = PHONE ? 72 : 120, k = Math.tan(MathUtils.degToRad(J.fov) / 2) * 2, D = X.depth, W = ([a, b, c]) => vec(b, c, a), cam = W([J.cam[0], J.cam[1], J.cam[2] - 1.5493]), ax = [0, 1, 2].map(c => W([J.rot[0][c], J.rot[1][c], J.rot[2][c]])), pos = [], uv = [], idx = [];
+  let deep = (u, v) => { let x = MathUtils.clamp(u * 128 - .5, 0, 126.999), y = MathUtils.clamp(v * 128 - .5, 0, 126.999), i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, q = (m, n) => D[n * 128 + m] / 3e4; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { let u = i / N, v = j / N, d = deep(u, v), p = cam.clone().addScaledVector(ax[0], (u - .5) * k * d).addScaledVector(ax[1], (.5 - v) * k * d).addScaledVector(ax[2], -d); pos.push(p.x, p.y, p.z), uv.push(u, 1 - v); if (i < N && j < N) { let q = j * (N + 1) + i; idx.push(q, q + N + 1, q + 1, q + 1, q + N + 1, q + N + 2); } }
+  let g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)), g.setAttribute("uv", new Float32BufferAttribute(uv, 2)), g.setIndex(idx);
+  let v2 = L => L.map(p => new Vector2(p[0], p[1])), U = { tA: { value: X.face }, tL: { value: X.lids }, uC: { value: 0 }, uT: { value: 0 }, uMm: { value: J.mm }, uWell: { value: new Vector2(0, 0) }, uRun: { value: new Vector2(0, 0) }, uP0: { value: v2(J.tears[0]) }, uP1: { value: v2(J.tears[1]) }, uL0: { value: v2(J.lids[0]) }, uL1: { value: v2(J.lids[1]) }, uGain: { value: 1.32 }, uCrop: { value: new Vector4(...J.crop) } };
+  let m = new ShaderMaterial({ uniforms: U, transparent: !0, vertexShader: "varying vec2 vU; void main(){ vU = vec2(uv.x, 1. - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: `varying vec2 vU; uniform sampler2D tA, tL; uniform float uC, uT, uMm, uGain; uniform vec2 uWell, uRun; uniform vec2 uP0[9], uP1[9], uL0[8], uL1[8]; uniform vec4 uCrop;
+      float hs(float x){ return fract(sin(x * 91.7) * 4375.5); } float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(hs(i), hs(i + 1.), f); }
+      vec3 lid(float k, vec2 q){ float c = mod(k, ${J.cols}.), r = floor(k / ${J.cols}.); vec2 s = clamp(q, .004, .996); return texture2D(tL, vec2((c + s.x) / ${J.cols}., (r + s.y) / ${J.rows}.)).rgb; }
+      vec3 face(vec2 u, out float a){ vec4 c = texture2D(tA, u); a = c.a; vec3 o = c.rgb;
+        vec2 q = vec2((u.x - uCrop.x) / (uCrop.y - uCrop.x), (u.y - (1. - uCrop.w)) / (uCrop.w - uCrop.z)); vec2 e = smoothstep(vec2(.0), vec2(.05, .09), q) * smoothstep(vec2(.0), vec2(.05, .09), 1. - q); float w = e.x * e.y * step(.001, uC);
+        if (w > 0.) { float k = clamp(uC, 0., 1.) * ${J.frames - 1}., i = floor(k); vec3 l = mix(lid(i, q), lid(min(i + 1., ${J.frames - 1}.), q), k - i); o = mix(o, l, w); } return o; }
+      void near(vec2 p, vec2 a, vec2 b, float i, inout float d, inout float s){ vec2 e = b - a; float t = clamp(dot(p - a, e) / dot(e, e), 0., 1.), x = length(p - a - e * t); if (x < d) { d = x; s = i + t; } }
+      float water(vec2 p, int k){ float d = 9., s = 0.; if (k == 0) for (int i = 0; i < 8; i++) near(p, uP0[i], uP0[i + 1], float(i), d, s); else for (int i = 0; i < 8; i++) near(p, uP1[i], uP1[i + 1], float(i), d, s);
+        float run = k == 0 ? uRun.x : uRun.y, well = k == 0 ? uWell.x : uWell.y, h = 0.; d /= uMm; s /= 8.; float L = 40.;
+        if (run > 0.) { float wob = n1(s * 23. + float(k) * 7.), w = mix(1.05, .72, s) * (.75 + .5 * wob); h += (.15 + .07 * n1(s * 17. + 3.)) * (1. - .8 * smoothstep(run - .10, run, s)) * exp(-pow(d / w, 2.)) * smoothstep(run + .004, run - .05, s);
+          float y = (s - run) * L; h += 1.25 * exp(-pow(d / (1.35 - .13 * clamp(-y, 0., 5.)), 2.) - (y > 0. ? pow(y / 1.25, 2.) : pow(y / 2.7, 2.))) * smoothstep(0., .02, run) * smoothstep(1.02, .9, run); }
+        float e = 9., t = 0.; vec2 up = vec2(0., uC * .75 * uMm); if (k == 0) for (int i = 0; i < 7; i++) near(p + up, uL0[i], uL0[i + 1], float(i), e, t); else for (int i = 0; i < 7; i++) near(p + up, uL1[i], uL1[i + 1], float(i), e, t);
+        e /= uMm; t /= 7.; float in_ = k == 0 ? t : 1. - t, left = well * (1. - .75 * smoothstep(0., .25, run)), th = .24 + .42 * left; h += (.10 + .50 * left) * exp(-pow(e / th, 2.)) * smoothstep(0., .08, t) * smoothstep(1., .92, t) * (1. - .55 * uC);
+        // the drop itself, heavy near the inner corner, trembling before it goes
+        h += 1.45 * left * left * exp(-pow((in_ - .84) / .13, 2.) - pow(e / (.80 + .45 * left + .03 * sin(uT * 9.)), 2.)); return h; }
+      void main(){ vec2 u = vU; float a; int k = u.x < .5 * (uP0[0].x + uP1[0].x) ? 0 : 1; vec2 c = k == 0 ? uP0[3] : uP1[3];
+        float h = 0.; vec2 g = vec2(0.); vec2 q = abs(u - c) / uMm; if (q.x < 28. && q.y < 34. && (uWell.x + uWell.y + uRun.x + uRun.y) > .001) { float o = .16 * uMm; h = water(u, k); if (h > .004) g = vec2(water(u + vec2(o, 0.), k) - h, water(u + vec2(0., o), k) - h) / .16; }
+        vec3 col = face(u - g * .55 * uMm * min(1., h * 2.), a);
+        if (h > .004) { vec3 n = normalize(vec3(-g, .85)); float wet = smoothstep(.01, .12, h), r = 1. - n.z;
+          // water darkens the skin a little, bends what is under it, and gives back the window in one bright point
+          col *= 1. - .07 * wet; col *= 1. - .26 * smoothstep(.2, .7, r) * max(0., .35 - n.y) * smoothstep(.12, .5, h); vec3 H = normalize(vec3(-.42, -.52, 1.15)); float s1 = pow(max(0., dot(n, H)), 210.) * smoothstep(.10, .5, h), s2 = pow(max(0., dot(n, normalize(vec3(.42, .55, 1.)))), 14.) * smoothstep(.2, .8, h), line = pow(max(0., dot(n, normalize(vec3(-.30, -.20, 1.2)))), 60.) * wet;
+          float gl = smoothstep(.02, .3, h) * (.5 - .5 * n.x * 1.2 - .5 * n.y);
+          col += vec3(.82, .92, 1.) * (1.5 * s1 + .17 * line + .062 * gl) + col * s2 * .75; }
+        col = pow(col, vec3(1.16, 1.17, 1.17)) * uGain; gl_FragColor = vec4(col, smoothstep(.02, .9, a)); }` });
+  let o = new Mesh(g, m); o.frustumCulled = !1, o.renderOrder = 3, o.position.copy(EYES), o.visible = !1, scene.add(o); return ending.face = { o, U, cam: cam.clone().add(EYES) };
+}
+/** how far a tear has come, t seconds after it lets go: it slips, waits, and slips again */
+var slide = t => t <= 0 ? 0 : Math.min(1, .16 * smooth(t, 0, .5) + .10 * smooth(t, .7, 1.5) + .34 * smooth(t, 1.5, 2.3) + .08 * smooth(t, 2.4, 3.1) + .32 * smooth(t, 3.0, 4.1));
+function birdScene(i, e) {
+  let P = facePlate(), s = outside(), r = windows[0].cas, C = CRY, j = i - 7.4; bird.gone = !0, pov.walking = 0, s.G.visible = !0, s.sky.material.uniforms.uT.value = pov.T, ending.sun && (ending.sun.intensity = 2.9 * smooth(i, C.fly, C.fly + 1.2)), camera.near = i < 24 ? .012 : .03;
+  r && (r.piv.rotation.y = 1.05 + .03 * Math.sin(pov.T * .9), r.gm.uniforms.uHoleOn.value = 1);
+  if (!P) return { eye: vec(-4.1, 1.35, .22), look: EYES.clone(), fov: 40, raw: !0 };
+  let B = P.cam.clone(), tall = camera.aspect < .9, calm = 1 - smoother(i, C.nuzzle[0], C.nuzzle[1]) * (1 - smoother(i, C.nuzzle[2], C.nuzzle[3]));
+  if (i < C.fly + 2.2) {
+    let blink = shutAt(i, 3.1, .16) * .9, U = P.U, shut = smoother(i, ...C.shut); P.o.visible = !0; U.uT.value = pov.T, U.uC.value = Math.max(blink, shut + .02 * Math.sin(i * 7) * smooth(shut, .9, 1) * (1 - smooth(i, 12, 13)));
+    let press = 1 + .35 * smooth(shut, .2, .8); U.uWell.value.set(smoother(i, 1.4, 7.2) * (i < C.two ? press : 1), smoother(i, 1.0, 6.6) * press), U.uRun.value.set(slide(i - C.two), slide(i - C.one));
+    // she breathes; the breath catches once
+    P.o.position.copy(EYES).add(vec(0, .0011 * Math.sin(i * 1.25) + .0014 * smooth(i, 9.8, 10) * Math.exp(-Math.max(0, i - 10) * 3) * Math.sin(i * 40) * (i > 10 ? 1 : 0), 0));
+  } else P.o.visible = !1;
+  // her palm under him, seen from just above it: its heel and her wrist, then her sleeve
+  let n = 1 - calm, ph = Math.max(0, i - C.nuzzle[1] + .25) / 1.72 * Math.PI * 2, rub = Math.sin(ph) * n, at = B.clone().add(vec(.052, -.0186 - .0190 * n, -.004)), body = EYES.clone().add(vec(.10, -.34, -.17));
+  if (i < C.fly + 1.6) hand("R", "palm", "flat", at.clone().add(vec(0, .0004 * Math.sin(i * 1.25) + .0016 * Math.max(0, Math.sin(ph)) * n, 0)), vec(-.80, .10, .55).normalize(), vec(.10, 1, .02).normalize(), 1, 1, .3, CUPPED(i), { bend: .7, fore: .23, shoulder: body, elbow: body });
+  let I = ending.palmF || (ending.feathers ? ending.palmF = makeFeather(zv, Cf) : null); if (I) { I.parent || scene.add(I), I.visible = i < C.fly + 1.6, I.scale.setScalar(Cf * GIFTSIZE), orientFeather(I, at.clone().add(vec(-.004, .0085, -.036)), vec(.12, .06, 1), vec(-1, .55, .1)); }
+  pov.sorrow = .45 - .12 * smooth(i, C.fly, C.fly + 2), pov.blur = i < 1.6 ? .5 * (1 - smooth(i, .3, 1.6)) : .34 * n;
+  pov.lid = Math.max(1 - smooth(i, .15, .55), shutAt(i, .95, .14), shutAt(i, 6.1, .11), shutAt(i, 13.4, .12), n * (.30 + .16 * Math.cos(ph)), shutAt(i, 21, .12));
+  let look0 = EYES.clone().add(vec(0, tall ? .004 : -.002, -.0105)), v;
+  if (j < 14.4) {
+    // robins hold still and then move all at once: small turns of the head
+    let tilt = darts([[0, 0], [2.2, .10], [5.2, -.07], [10.2, .12], [12.6, .04], [14.4, 0], [20.9, -.10]], i, .16) * calm, side = darts([[0, 0], [2.2, .003], [5.2, -.003], [10.2, .002], [14.4, 0]], i, .16) * calm;
+    let shiver = n * .0007 * Math.sin(i * 53), eye = B.clone().add(vec(.010 * n + shiver, -.0135 * n - .004 * Math.abs(rub) + .0003 * Math.sin(pov.T * 3.1) * calm, side + .0135 * rub)), heel = at.clone().add(vec(.030, .000, -.012 + .010 * rub)), look = look0.clone().add(vec(0, 0, side)).lerp(heel, smoother(n, 0, 1));
+    // brushing: his head goes down on one side and is drawn along the skin, and back on the other
+    v = { still: !0, eye, look, quat: lookQ(eye, look, vec(0, 1, tilt + .95 * Math.cos(ph - .5) * n).normalize()), fov: tall ? 36 - 1.6 * smooth(i, 1, 14) : 23.5 - 1 * smooth(i, 1, 14), raw: !0 }; if (n > .5) v.fov += 16 * smooth(n, .5, 1);
+    pov.focus = n > .3 ? [.5, .5, .34, .8 * n] : [.5, tall ? .60 : .56, tall ? .33 : .40, .85];
+    return v;
+  }
+  let u = vec(winX - .2, (win.y0 + win.y0 + (win.y1 - win.y0) * .68) / 2 + .1, winZs[0] + win.w / 4), ex = smooth(j, 17, 19.5); renderer.toneMappingExposure = (pov.ex0 || 1) * (1 + .10 * ex);
+  if (j < 16) { let M = smoother(j, 14.4, 16); return { eye: B.clone().add(vec(0, .02 * M, 0)), look: look0.clone().lerp(u, M).add(vec(0, .1 * Math.sin(Math.PI * M), .15 * Math.sin(Math.PI * M))), fov: MathUtils.lerp(tall ? 34.4 : 22.5, 50, M), raw: !0 }; }
+  poseHer("Opening", .15, vec(-4.12, 0, .42), -Math.PI / 2, null);
+  casementOutside(smooth(j, 15.6, 17.4));
+  let f = vec(winX - .25, 2.05, winZs[0] + .35), p = new CatmullRomCurve3([B.clone().add(vec(0, .02, 0)), vec(-4.3, 1.62, .55), vec(-4.95, 1.75, .62), u.clone().add(vec(-.1, 0, 0)), vec(-6.4, 2.15, .9), vec(-8.4, 2.6, 1.4), vec(-11, 3.2, 2.1), vec(-14.2, 3.9, 2.9)], !1, "centripetal"), b = smoother(j, 16, 26.6) ** .85, g = p.getPointAt(b), m = p.getPointAt(Math.min(1, b + .04)).add(vec(0, -.14 * smoother(j, 17.5, 19), 0)), x = smoother(j, 19.2, 21.6);
+  return { eye: g.add(vec(0, .012 * Math.sin(pov.T * 9) * (1 - x * .6), 0)), look: m.clone().lerp(f, x).add(vec(0, 0, Math.sin(pov.T * 2.4) * .025)), fov: 50 - 6 * x, raw: !0 };
+}
+/** seen from outside, the open window's frame is old dark wood, not lit by the room */
+function casementOutside(k) {
+  let c = pov.move.casement; if (!c) return; ending.cas || (ending.cas = [], c.traverse(o => { if (!o.isMesh) return; let m = o.material; o.material = m.clone(), o.material.onBeforeCompile = m.onBeforeCompile, o.material.customProgramCacheKey = m.customProgramCacheKey, ending.cas.push([o.material, m.color.clone()]); }));
+  ending.cas.forEach(([m, q]) => m.color.copy(q).multiplyScalar(1 - .76 * k));
+}
+
+// ---------------------------------------------------------------- the last letter, and the drawer
+// Seconds: the first line, the second, the drawer drawn out, the feather laid in it, and the long look
+var PEN = { a: [3.4, 11.9], b: [12.7, 17.1], out: [18.9, 21.4], lay: [21.0, 23.6], free: 24.2, look: 25.8 }, QUILL = .155;
+function writeScene(i, e) {
+  bird.gone = !0;
+  let t = buildEnvelope2(), n = tableDrawer(), s = buildInk(); n && drawerPicture();
+  let r = windows[0].cas; r && (r.piv.rotation.y = 1.05 + .03 * Math.sin(pov.T * .9), r.gm.uniforms.uHoleOn.value = 1);
+  { let R = outside(); R.G.visible = i < 24, R.sky.material.uniforms.uT.value = pov.T; }
+  let a = vec(-3.76, 1.13, .02); if (!t) return { eye: a, look: vec(-4.33, .74, .02), fov: 44 };
+  let top = ending.topY ?? (ending.topY = Vv(-4.33, .02)), P = PEN;
+  t.env.visible = !0, t.env.position.set(-4.335, top + 16e-4, .02), t.env.rotation.set(0, Math.PI / 2, 0), t.env.updateMatrixWorld(!0), s.visible = !0, s.position.set(-4.31, Vv(-4.31, -.29), -.29);
+  let well = s.position.clone().add(vec(0, .05, 0)), px = (q, h) => kh(q[0] / 1024, q[1] / 690, h), plan = t.plan, l = i < P.b[0] - .3 ? 0 : 1, w = l ? P.b : P.a, u = MathUtils.clamp((i - w[0]) / (w[1] - w[0]), 0, 1), q = plan.at(l, u), arm = plan.arm(l, u);
+  t.U.uR.value = i < P.a[0] ? 0 : i < P.b[0] ? Math.max(1e-4, (i - P.a[0]) / (P.a[1] - P.a[0])) : 1 + Math.max(1e-4, (i - P.b[0]) / (P.b[1] - P.b[0]));
+  // where the nib is: on the very stroke, or lifted between two; the ink, the line's end and its next beginning
+  let nib = px(q, .0004 + .0075 * q[2]), hold = px(arm, .0008), first = px(plan.at(0, 0), .014), over = null;
+  if (i < P.a[0]) { let c = i < 1.9 ? kh(.85, .45, .05).lerp(well.clone().add(vec(0, .06, 0)), smoother(i, .7, 1.7)) : i < 2.7 ? well.clone().add(vec(0, .06 - .066 * Math.sin(Math.PI * smoother(i, 1.8, 2.7)), 0)) : well.clone().add(vec(0, .06, 0)).lerp(px(plan.at(0, 0), 0), smoother(i, 2.6, P.a[0])).add(vec(0, .03 * Math.sin(Math.PI * smoother(i, 2.6, P.a[0])), 0)); nib = c, hold = c.clone(); }
+  else if (i > P.a[1] && i < P.b[0]) { let k = smoother(i, P.a[1], P.b[0]), c = px(plan.at(0, 1), 0).lerp(px(plan.at(1, 0), 0), k); c.y += .016 * Math.sin(Math.PI * k), nib = c, hold = px(plan.arm(0, 1), 0).lerp(px(plan.arm(1, 0), 0), k), hold.y += .012 * Math.sin(Math.PI * k); }
+  else if (i > P.b[1]) { let k = smoother(i, P.b[1], P.b[1] + 1.2); nib = nib.clone().add(vec(.02, .05, -.03).multiplyScalar(k)), hold = hold.clone().add(vec(.02, .05, -.03).multiplyScalar(k)); }
+  // the shaft rests in her fingers; the nib is moved by them, so the plume above answers every stroke
+  let lean = vec(.30, .70, -.64).normalize(), GR = .041, grip = hold.clone().addScaledVector(lean, GR), dir = grip.clone().sub(nib).normalize();
+  let m = smoother(i, ...P.out) * .33; n && slideTableDrawer(m);
+  n && i > P.out[0] - .9 && i < P.out[1] + 1.4 && hand("L", "hook", "hook", n.knob.clone().add(vec(m + .028, -.006, 0)), vec(-1, -.25, 0).normalize(), vec(0, -.2, 1).normalize(), smoother(i, P.out[0] - .9, P.out[0]) * (1 - smoother(i, P.out[1] + .2, P.out[1] + 1.3)), smoother(i, P.out[0] - .3, P.out[0]) * (1 - smoother(i, P.out[1], P.out[1] + .3)), .5);
+  let S = n ? vec((n.b.min.x + n.b.max.x) / 2 + m, n.floorY, (n.b.min.z + n.b.max.z) / 2) : t.env.position.clone(), pic = ending.pic, laidIn = smooth(i, P.free - .1, P.free + .7);
+  pic && (pic.U.uHero.value = laidIn, pic.U.uT.value = pov.T, pic.U.uDim.value = 1);
+  let x = ending.quill || (ending.quill = makeFeather(zv, QUILL));
+  if (x) {
+    x.parent || scene.add(x), x.visible = laidIn < .999, x.material.opacity = 1 - laidIn; let A = nib, E = dir, N = vec(.2, .3, 1), Lk = 0;
+    if (i > P.lay[0] && n) {
+      // carried over the others and let down on them, exactly where it will lie from now on
+      let k = smoother(i, ...P.lay), rest = heroPlace(n, m), mid = nib.clone().lerp(rest.at, .5).add(vec(.02, .07, 0)); A = nib.clone().lerp(mid, k).lerp(mid.clone().lerp(rest.at, k), k), E = dir.clone().lerp(rest.dir, smoother(i, P.lay[0], P.lay[1] - .3)).normalize(), N = N.lerp(vec(0, 1, 0), smoother(i, P.lay[0], P.lay[1] - .3)), Lk = k;
+      A.y += .006 * (1 - smooth(i, P.lay[1], P.free));
+    }
+    x.scale.setScalar(QUILL), orientFeather(x, A, E, N);
+    let dv = (q[1] - arm[1]) / 690 * .155, dh = (q[0] - arm[0]) / 1024 * .23, f = Math.max(0, 1 - Lk * 3), fl = MathUtils.clamp(-dv * 2200, -9, 9) * f, sd = MathUtils.clamp(dh * 900, -5, 5) * f, off = smoother(i, P.lay[1] - .1, P.lay[1] + .3);
+    if (i < P.free + 1.1) hand("R", "pinch", "pinch", A.clone().addScaledVector(E, GR).add(vec(.03, .05, -.02).multiplyScalar(smoother(i, P.lay[1] + .1, P.free + .9))), vec(.62, .60, -.36).normalize().lerp(vec(.55, .5, -.5).normalize(), Lk).negate().add(vec(-.25, -.1, 0)).normalize(), vec(-.1, -1.6, .6).normalize(), smoother(i, .1, .8) * (1 - smoother(i, P.free, P.free + 1.1)), 1 - off * .8, .45, { index: [30 - fl, 42 + fl * 1.3, 24 + sd], ...{ middle: [38 - fl * .8, 50 + fl, 30], ring: [43 - fl * .6, 54 + fl * .5, 34], pinky: [49, 58, 36] }, thumb: [32 + fl * .5, 18 - fl * .7, 26] }, { bend: .4 });
+  }
+  let M = t.env.position, tall = camera.aspect < .9, wd = l ? .55 : .5, foll = nib.z * .35 + M.z * .65, y = tall ? vec(.17, .36, .02) : vec(.185, .27, .02), v;
+  if (i < P.look) {
+    v = track([[0, a.toArray(), [M.x, M.y, M.z], 46], [1.6, a.toArray(), [M.x + .01, M.y, M.z - .08], 42], [3.4, M.clone().add(y).toArray(), [M.x, M.y, M.z], 38], [11.9, M.clone().add(y).add(vec(-.012, -.03, 0)).toArray(), [M.x, M.y, M.z], 33], [17.1, M.clone().add(y).add(vec(-.016, -.05, 0)).toArray(), [M.x + .004, M.y, M.z], 31], [18.4, M.clone().add(y).toArray(), [M.x, M.y, M.z], 36], [21.6, S.clone().add(vec(.15, .44, .02)).toArray(), [S.x, S.y, S.z], 46], [25.8, S.clone().add(vec(.10, .42, .01)).toArray(), [S.x - .004, S.y, S.z], 44]], i);
+    let k = smooth(i, 3, 4.4) * (1 - smooth(i, 17.4, 19)); v.look.z = MathUtils.lerp(v.look.z, foll, k), v.eye.z = MathUtils.lerp(v.eye.z, foll, k * .6), i > 2.6 && i < 18.6 && (pov.focus = [.5, .5, tall ? .3 : .24, .5 * k]);
+  } else {
+    // the last shot: down into the drawer, very slowly nearer, a little to one side, the light passing over
+    let k = i - P.look, d = 1 - Math.exp(-k / 9), h0 = track([[25.8, S.clone().add(vec(.10, .42, .01)).toArray(), [S.x - .004, S.y, S.z], 44], [31, S.clone().add(vec(.045, .40, -.004)).toArray(), [S.x + .006, S.y, S.z], tall ? 45 : 30]], i);
+    v = { eye: h0.eye.add(vec(-.012 * d, -.075 * d, .014 * Math.sin(k * .09))), look: h0.look.add(vec(0, 0, .008 * Math.sin(k * .09))), fov: h0.fov, raw: !0 }; tall || (v.fov = h0.fov);
+    pov.focus = [.5, .5, tall ? .36 : .3, .55 * smooth(i, 27, 32)]; pic && (pic.U.uDim.value = 1 - .12 * smooth(i, 30, 35));
+  }
+  if (!v.raw) { let z = v.fov; v.fov = tall ? l_(z) : z, v.raw = !0; }
+  return pov.lid = i < 1.4 ? Math.max(0, 1 - smooth(i, .1, 1.3)) : 0, v;
+}
+/** the inside of the table drawer: feathers grown barb by barb and lit in Blender (scripts/hardest-gift/feathers.py).
+    Here their soft edges stir: a second picture says how loose each point is and which way its barbs run. */
+function drawerPicture() {
+  if (ending.pic || !ending.pics) return ending.pic; let n = ending.td, X = ending.pics, W = n.b.max.z - n.b.min.z - .026, H = n.b.max.x - n.b.min.x - .034;
+  let U = { tA: { value: X.drawer }, tB: { value: X.hero }, tF: { value: X.flow }, uT: { value: 0 }, uHero: { value: 0 }, uDim: { value: 1 }, uGain: { value: 1.25 } };
+  let m = new ShaderMaterial({ uniforms: U, vertexShader: "varying vec2 vU; varying vec3 vV; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: `varying vec2 vU; varying vec3 vV; uniform sampler2D tA, tB, tF; uniform float uT, uHero, uDim, uGain;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main(){
+        vec2 par = -vV.zx * vec2(-1., -1.) / max(vV.y, .05);
+        #define UP(p) vec2((p).x, 1. - (p).y)
+        vec4 fl = texture2D(tF, UP(vU)); vec2 barb = (fl.gb - .5) * 2.; float loose = fl.r;
+        // a breath of air crosses the drawer; what is loose follows it, each barb a little after its neighbour
+        float gust = n(vU * 2.2 + vec2(uT * .22, -uT * .13)), quick = sin(uT * 2.3 + dot(vU, vec2(38., 23.)) + 5. * n(vU * 9.)) + .55 * sin(uT * 4.1 + dot(vU, vec2(-61., 47.)));
+        vec2 side = vec2(-barb.y, barb.x), off = (side * (.35 + quick * .65) + barb * .3 * sin(uT * 1.1 + vU.x * 9.)) * loose * (.15 + 1.25 * gust * gust) * .0034;
+        vec2 p = vU - off + par * fl.a * .0; vec3 c = texture2D(tA, UP(p)).rgb;
+        vec2 q = (p - vec2(.2, .24)) / vec2(.64, .34); vec2 e = smoothstep(vec2(0.), vec2(.04), q) * smoothstep(vec2(0.), vec2(.04), 1. - q); c = mix(c, texture2D(tB, UP(q)).rgb, uHero * e.x * e.y);
+        // the day outside: a cloud, and then the light again
+        float cloud = n(vU * 1.1 + vec2(uT * .05, uT * .03)) * .6 + .4 * n(vU * 2.3 - uT * .04); c *= mix(vec3(.62, .68, .80), vec3(1.22, 1.15, 1.02), smoothstep(.22, .72, cloud));
+        c *= uGain * uDim; gl_FragColor = vec4(c, 1.); }` });
+  let g = new PlaneGeometry(W, H); g.rotateX(-Math.PI / 2), g.rotateY(Math.PI / 2); let o = new Mesh(g, m), at = n.o.position.clone(); n.o.position.copy(n.home), n.o.updateMatrixWorld(!0), o.position.set((n.b.min.x + n.b.max.x) / 2 - .003, n.floorY + .011, (n.b.min.z + n.b.max.z) / 2), scene.add(o), n.o.attach(o), n.o.position.copy(at), n.o.updateMatrixWorld(!0);
+  // dust in the light above the drawer
+  let N = PHONE ? 34 : 70, P = new Float32Array(N * 3).map(() => Math.random()), d = new BufferGeometry(); d.setAttribute("position", new Float32BufferAttribute(P, 3)); let dust = new Points(d, new ShaderMaterial({ uniforms: { uT: U.uT }, transparent: !0, depthWrite: !1, blending: AdditiveBlending, vertexShader: "uniform float uT; varying float vA; void main(){ vec3 p = fract(position + vec3(.013, .009, -.011) * uT + .02 * sin(uT * .3 + position.yzx * 40.)); vA = smoothstep(0., .2, p.y) * smoothstep(1., .7, p.y) * (.4 + .6 * fract(position.x * 91.)); vec4 v = modelViewMatrix * vec4((p - vec3(.5, 0., .5)) * vec3(.42, .24, .42), 1.); gl_Position = projectionMatrix * v; gl_PointSize = (1.2 + 2.2 * fract(position.z * 57.)) * .55 / -v.z; }", fragmentShader: "varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(1., .93, .8) * .5 * vA * smoothstep(1., .1, d), 1.); }" })); dust.frustumCulled = !1, dust.position.copy(o.position), o.parent.worldToLocal(dust.position), o.parent.add(dust);
+  return ending.pic = { o, U, W, H };
+}
+/** the place of the robin's feather in that picture (its quill's end, and the way it points) */
+function heroPlace(n, m) { let p = ending.pic, W = p ? p.W : .36, H = p ? p.H : .37, a = 200 * Math.PI / 180, L = 15.5 / 36.2, c = [.6 / 36.2, -3.4 / 36.2], d = [Math.cos(a), Math.sin(a)], at = [c[0] - d[0] * L / 2, c[1] - d[1] * L / 2], X = (n.b.min.x + n.b.max.x) / 2 - .003 + m, Z = (n.b.min.z + n.b.max.z) / 2; return { at: vec(X - at[1] * H, n.floorY + .0135, Z - at[0] * W), dir: vec(-d[1] * H, 0, -d[0] * W).normalize() }; }
 
 // ---------------------------------------------------------------- what is loaded, and when
 // The room itself comes first. Everything only needed later is fetched, unpacked and handed
@@ -2905,12 +2914,14 @@ async function settle(o) {
 var PART = {
   robin: loadRobin, hands: loadHands, feathers: async () => { await loadFeathers(); },
   outside: async () => { let o = outside(), v = o.G.visible; o.G.visible = !0; await settle(o.G); o.G.visible = v; },
-  her: loadHer
+  her: loadHer,
+  // her face for the robin's eyes
+  face: async () => { let t = (n, d) => picture(`./tex${SMALL}/${n}.ktx2`, !1, d), [face, lids, info, depth] = await Promise.all([t("face"), t("lids"), fetch("./models/face.json").then(r => r.json()), fetch("./models/face-depth.bin").then(r => r.arrayBuffer())]); for (let x of [face, lids]) x.anisotropy = 1, film.warm && await quiet(1500), renderer.initTexture(x), await frameGap(); ending.facePics = { face, lids, info, depth: new Uint16Array(depth) }; let p = facePlate(); p.o.visible = !0, await settle(p.o), p.o.visible = !1; }
 };
 var need = n => parts[n] || (parts[n] = PART[n]().then(o => o && o.traverse ? settle(o) : 0).catch(e => console.warn(n, e)));
 async function fillIn() {
   await need("robin"), await need("hands");
-  for (let n of ["outside", "feathers", "her"]) await quiet(12000), await need(n);
+  for (let n of ["outside", "feathers", "face", "her"]) await quiet(12000), await need(n);
 }
 async function loadHands() {
   let i = await gltf.loadAsync(MODELS + "hands.glb"), g = new Group(); pov.hands = Nv(i.scene);
@@ -2930,39 +2941,43 @@ function S2() {
   };
 }
 async function loadPov() {
-  S2(), await Promise.all([loadBaked(), letterReady]);
+  S2(), await Promise.all([loadBaked(), letterReady, fetch("./models/letter-fall.bin").then(r => r.arrayBuffer()).then(b => FALL.data = new Int16Array(b))]);
   buildProps(), letterWet(), G2(), pov.ready = !0;
 }
 
 // ---------------------------------------------------------------- entering a scene
+/** saffron by day; at night the shadows of the dress stay warm (the blue of the night would turn them olive) */
+function dressLight(m, e) { let n = e.tod === "night"; m.color.set(14258218), n && (m.color.g *= .74, m.color.b *= .5), m.emissive.setRGB(.34, .115, .022).multiplyScalar(n ? Math.max(.26, (e.skinWarm || 0) * .8) : 0); }
 async function enterBeat(i) {
   film.loading = !0, film.cur = i;
   let e = beats[i];
-  await povReady, await Promise.all((e.needs || []).map(need)), pov.i = i, pov.beat = e, pov.cam = null, pov.T = pov.T || 0;
+  await povReady, await Promise.all((e.needs || []).map(need)), pov.i = i, pov.beat = e, pov.cam = null, pov.T = pov.T || 0, pour.want = 0, e.id === "tea" && (pour.done = !1);
   film.ui && (film.ui.hint.firstChild.textContent = PHONE ? "Swipe up" : "Scroll"), setTime(e.tod), liveLights(e.tod, e.warm, e.warmI);
   if (pov.hands) for (let s of ["R", "L"]) pov.hands[s].anchor.traverse(r => {
-    if (!r.isMesh || r.userData.sleeve) return;
+    if (!r.isMesh) return; if (r.userData.sleeve) return dressLight(r.material, e);
     let a = r.material; !a.emissiveMap && a.map && (a.emissiveMap = a.map, a.needsUpdate = !0), a.emissive.setRGB(.5, .22, .08).multiplyScalar(e.skinWarm || 0), a.color.setScalar(e.tod === "day" ? .74 : 1);
   });
-  pov.hold = [], bird.ov = null, bird.gone = !1, pour.active = !1, pov.sorrow = 0, pov.focus = null, pov.lid = 0, pov.blur = 0, pov.wet = 0, pov.walking = 0, pov.steamOn = 0, pov.fireBoost = 1, ending.out && (ending.out.G.visible = !1), ending.sun && (ending.sun.intensity = e.id === "birdpov" ? 2.4 : 0, ending.dl.intensity = 0);
+  pov.hold = [], bird.ov = null, bird.gone = !1, pour.active = !1, pov.sorrow = 0, pov.focus = null, pov.lid = 0, pov.blur = 0, pov.wet = 0, pov.walking = 0, pov.steamOn = 0, pov.fireBoost = 1, pov.fireLow = 0, ending.out && (ending.out.G.visible = !1), ending.sun && (ending.sun.intensity = e.id === "birdpov" ? 2.4 : 0, ending.dl.intensity = 0);
   { let s = windows[0].cas; s.piv.rotation.y = 0, s.gm.uniforms.uHoleOn.value = 0; }
-  her.root && (her.root.visible = !1), x_(), ending.env2 && (ending.env2.env.visible = !1), ending.ink && (ending.ink.visible = !1), ending.quill && (ending.quill.visible = !1), ending.palmF && (ending.palmF.visible = !1), ending.td && slideTableDrawer(0);
-  let t = pov.p, n = beats.findIndex(s => s.letter);
-  t.tea.visible = e.id === "win" ? !1 : !1, t.stream.visible = !1, t.steam.forEach(s => s.visible = !1), t.pot && (t.pot.piv.position.copy(t.pot.c), t.pot.piv.quaternion.setFromAxisAngle(vec(0, 1, 0), POT_REST)), t.drawer && (t.drawer.o.position.copy(t.drawer.home), t.drawer.o.traverse(s => { s.isMesh && (s.material = e.drawer ? s.userData.live : s.userData.baked); })), t.door && (t.door.piv.rotation.y = 0);
+  her.root && (her.root.visible = !1), ending.face && (ending.face.o.visible = !1), camera.near !== .03 && (camera.near = .03, camera.updateProjectionMatrix()), ending.cas && casementOutside(0), ending.env2 && (ending.env2.env.visible = !1), ending.ink && (ending.ink.visible = !1), ending.quill && (ending.quill.visible = !1), ending.palmF && (ending.palmF.visible = !1), ending.td && slideTableDrawer(0);
+  let t = pov.p, n = beats.findIndex(s => s.letter); pov.ex0 = renderer.toneMappingExposure;
+  t.tea.visible = e.id === "win" ? !1 : !1, t.stream.visible = !1, t.steam.forEach(s => s.visible = !1), t.pot && (t.pot.piv.position.copy(t.pot.c), t.pot.piv.quaternion.setFromAxisAngle(vec(0, 1, 0), POT_REST)), t.drawer && (t.drawer.o.position.copy(t.drawer.home), t.drawer.o.traverse(s => { s.isMesh && (s.material = e.drawer ? s.userData.live : s.userData.baked); })), t.door && (t.door.piv.rotation.y = /^(birdpov|write)$/.test(e.id) ? 2.66 : 0);
+  { let on = /^(sofa|warm|pick|read)$/.test(e.id); t.lap && (t.lap.visible = on, dressLight(t.lap.material, e), t.lap.material.emissive.multiplyScalar(1.7)), t.throw && t.throw.forEach(o => o.visible = !on); }
   letterSheet.mesh.visible = !!e.letter, t.env.visible = !1, t.envFlap.rotation.x = 0, t.flames2.forEach(s => s.visible = !1), t.embers.forEach(s => s.visible = !1), t.smoke.forEach(s => s.visible = !1), t.ash.forEach(s => s.visible = !1), t.sheet.visible = !1, t.paperLight.intensity = 0, t.drop.visible = !1;
   jf.drops.value.forEach((s, r) => s.set(wc[r][0], wc[r][1], e.letter ? wc[r][2] : i > n ? -100 : 1e9, wc[r][3]));
-  // the record plays from the evening on the sofa until she has shut the drawer
-  if (e.song) (!sound.songOn() || e.id === "record") && sound.startSong(); else sound.songOn() && setTimeout(() => { beats[film.cur].song || sound.stopSong(); }, 2600);
+  // the record plays on the first evening until she has shut the drawer, and all through the second one by the fire
+  if (e.song) (!sound.songOn() || sound.songCue() !== e.songAt || e.id === "record" || e.id === "sofa") && sound.startSong(e.songAt); else sound.songOn() && setTimeout(() => { beats[film.cur].song || sound.stopSong(); }, 2600);
   film.loading = !1;
 }
 function runPov(i) {
+  ending.out && ending.out.G.visible && ending.out.vines.userData.update(i);
   let e = pov.beat; if (!e || !pov.ready || film.loading) return;
   let t = pov.local, n; pov.T = i, pov.hw = {}, pov.lastDt = Math.min(.1, Math.max(0, i - (pov.lastT ?? i))), pov.lastT = i;
   if (pov.p.ballT && (pov.p.ballT.value = i), e.letter) n = readLetter(t, vec(-.15, pov.p.sitY + .72, -1.42)); else n = e.run(t, pov.p);
   e.id !== "lapse" && e.id !== "nextLapse" && windowSky((tod.night ? NIGHT : DAY).phase + t * 2e-5, (tod.night ? NIGHT : DAY).cover, i * .004);
   let s = pov.walking || 0, r = i * 3.4;
   pov.lookDir = n.look.clone().sub(n.eye).normalize(), pov.prone = !!e.letter, placeHands(n.eye);
-  let a = n.eye.clone().add(vec(0, Math.sin(i * 1.55) * .004 + s * (Math.abs(Math.sin(r)) * .022 - .011), 0)), o = vec(Math.sin(i * .37) * .012 + Math.sin(i * 1.1) * .004, Math.sin(i * .53) * .008, 0).multiplyScalar(e.letter ? .2 : 1), c = n.look.clone().add(o), snap = !pov.cam || window.__still;
+  let a = n.eye.clone().add(vec(0, Math.sin(i * 1.55) * (n.still ? 0 : .004) + s * (Math.abs(Math.sin(r)) * .022 - .011), 0)), o = vec(Math.sin(i * .37) * .012 + Math.sin(i * 1.1) * .004, Math.sin(i * .53) * .008, 0).multiplyScalar(n.still ? 0 : e.letter ? .2 : 1), c = n.look.clone().add(o), snap = !pov.cam || window.__still;
   if (snap) pov.cam = { e: a.clone(), l: c.clone(), q: n.quat && n.quat.clone() }; else pov.cam.e.lerp(a, 1 - Math.exp(-pov.lastDt * 7)), pov.cam.l.lerp(c, 1 - Math.exp(-pov.lastDt * 4.5)), n.quat && pov.cam.q.slerp(n.quat, 1 - Math.exp(-pov.lastDt * 6));
   camera.position.copy(pov.cam.e), n.quat ? camera.quaternion.copy(pov.cam.q) : camera.lookAt(pov.cam.l), s > 0 && camera.rotateZ(Math.sin(r * .5) * .014 * s);
   n.raw ? Math.abs(camera.fov - n.fov) > .001 && (camera.fov = n.fov, camera.updateProjectionMatrix()) : Hh(n.fov);
@@ -2979,13 +2994,13 @@ function runPov(i) {
 }
 
 // ---------------------------------------------------------------- the film: one swipe plays to the next resting place
-var pour = { active: !1, drive: 0, tilt: 0, fill: 0, head: 0, tail: 0, done: !1, snd: 0, lastT: null },
-  film = { on: !1, G: 0, cur: -1, loading: !1, starts: [], intro: 2.4, outro: 9, lastT: 0, ui: null, target: 0, idle: 0, stops: [0], warm: !1 };
+var pour = { active: !1, want: 0, tilt: 0, fill: 0, head: 0, tail: 0, done: !1, snd: 0, lastT: null },
+  film = { on: !1, G: 0, cur: -1, loading: !1, starts: [], intro: 2.4, outro: 1, lastT: 0, ui: null, target: 0, idle: 0, stops: [0], warm: !1 };
 {
   let i = film.intro; for (let e of beats) film.starts.push(i), i += e.dur;
   film.end = i, film.total = i + film.outro, beats.forEach((b, e) => { for (let n of b.stops || []) film.stops.push(film.starts[e] + n); }), film.stops.push(film.total);
 }
-var soundCues = [["record", 0, "", 0], ["drawerShut", 1.4, "drawer", .5], ["drawerShut", 8.3, "drawer", .36, 1.6, .92], ["wake", 1, "yawn", .5], ["win", .1, "steps", .32, 4], ["win", 5.2, "sit", .3], ...KNOCKS.map((k, n) => ["win", k, "knock" + (1 + n % 4), n < 3 ? .5 : .72]), ["drawer", 1.4, "drawer", .6], ["sofa", .4, "sit", .3], ["sofa", 4.4, "paper", .24], ["pick", .7, "paper", .28], ["read", .3, "paper", .3], ["read", 26.3, "sob", .3, 7.6], ["place", 4.8, "paper", .32], ["burn", .6, "burn", .6, 18], ["cage2", 4.4, "steps", .3, 6.2], ["cage2", 19.05, "tap", .4, 0, 1.6], ["cage2", 37, "winopen", .55], ["cage2", 37.4, "wind", .18, 9], ["birdpov", 16, "wings", .55], ["birdpov", 18.5, "wind", .32, 8.5], ["write", .4, "wind", .12, 20], ["write", 2.7, "tap", .18, 0, 2.2], ["write", 4.2, "quill", .5, 8.3], ["write", 13.6, "quill", .5, 5], ["write", 21, "drawer", .45]], cueList = null, lastCue = 0, nextChirp = 0;
+var soundCues = [["record", 0, "", 0], ["drawerShut", 1.4, "drawer", .5], ["drawerShut", 8.3, "drawer", .36, 1.6, .92], ["wake", 1, "yawn", .5], ["win", .1, "steps", .32, 4], ["win", 5.2, "sit", .3], ...KNOCKS.map((k, n) => ["win", k, "knock" + (1 + n % 4), n < 3 ? .5 : .72]), ["drawer", 1.4, "drawer", .6], ["sofa", .4, "sit", .3], ["sofa", 4.4, "paper", .24], ["pick", .7, "paper", .28], ["read", .3, "paper", .3], ["read", 26.3, "sob", .3, 7.6], ["place", 5.9, "paper", .32], ["place", 7.9, "paper", .14], ["burn", 1.4, "burn", .55, 13.6], ["burn", 13.2, "burn", .42, 14, .9], ["cage2", 4.4, "steps", .3, 6.2], ["cage2", 19.05, "tap", .4, 0, 1.6], ["cage2", 23.05, "wings", .22, .7], ["cage2", 30.9, "wings", .3, .8], ["cage2", 37.3, "winopen", .55], ["cage2", 37.7, "wind", .18, 12], ["birdpov", 9.9, "sob", .10, 1.6], ["birdpov", 16.1, "wings", .06, 1.2, .6], ["birdpov", 17.9, "wings", .06, 1.2, .6], ["birdpov", 23.4, "wings", .55], ["birdpov", 25.9, "wind", .32, 8.5], ["write", .4, "wind", .12, 20], ["write", 2.3, "tap", .16, 0, 2.2], ["write", 3.4, "quill", .5, 8.4], ["write", 12.7, "quill", .5, 4.4], ["write", 18.9, "drawer", .45], ["write", 26, "wind", .10, 20]], cueList = null, lastCue = 0, nextChirp = 0;
 function soundTick(i, e, t) {
   if (!sound.audio.ctx) return;
   cueList || (cueList = [], beats.forEach((l, h) => { for (let [d, u, f, p, b, g] of soundCues) d === l.id && f && cueList.push([film.starts[h] + u, f, p, b, g]); }));
@@ -2993,22 +3008,27 @@ function soundTick(i, e, t) {
   lastCue = t;
   let b = beats[i], r = b ? b.id : "", ph = r === "lapse" || r === "nextLapse" ? 1 - tod.night : 0, still = film.idle > 0;
   sound.loop("fire", { record: .34, drawerShut: .1, drawer: .12, sofa: .42, warm: .55, pick: .45, read: .4, place: .62, burn: .85 }[r] || 0);
-  sound.loop("cage", r === "win" ? .34 : r === "cage2" && e < 19 ? .08 : 0, .3), sound.loop("birds", { lapse: .2 * ph, wake: .22, tea: .1, win: .05, nextLapse: .26 * ph, cage2: .2 + .15 * Math.min(1, Math.max(0, e - 37)), birdpov: e > 17 ? .32 : .18, write: .24 }[r] || 0);
-  sound.loop("tea", r === "tea" ? pour.snd : 0, .1), sound.songLevel(b && b.song ? b.song * (r === "record" ? smooth(e, 0, 2.5) * .55 + .45 * smooth(e, 6, 11) : 1) : 0, r === "drawerShut" ? 2600 : 6800);
+  sound.loop("cage", r === "win" ? .34 : r === "cage2" && e < 19 ? .08 : 0, .3), sound.loop("birds", { lapse: .2 * ph, wake: .22, tea: .1, win: .05, nextLapse: .26 * ph, cage2: .2 + .15 * Math.min(1, Math.max(0, e - 37)), birdpov: e > 24 ? .32 : .16, write: e > 26 ? .12 : .22 }[r] || 0);
+  sound.loop("tea", r === "tea" ? pour.snd : 0, .1), sound.songLevel(b && b.song ? b.song * (r === "record" ? smooth(e, 0, 2.5) * .55 + .45 * smooth(e, 6, 11) : 1) : 0, r === "drawerShut" ? 2600 : r === "burn" ? 2300 : 6800);
   // rubbing: a stroke of sound for each stroke of the palms
   if (r === "warm" && e > 1.3 && e < 5.4) { rubAt || (rubAt = pov.T, sound.play("rub", .3, 4.2)); } else rubAt = 0;
   if (r === "win" && pov.T > nextChirp) nextChirp = pov.T + .5 + Math.random() * 1.3, sound.chirp(Math.random() < .8 ? "tic" : "seep", .085);
 }
 var rubAt = 0;
 function step(i) {
-  if (sound.unlock(), film.lockTo && film.G < film.lockTo || pour.active && i > 0) return;
+  if (sound.unlock(), film.lockTo && film.G < film.lockTo) return;
+  // until the cup is full, a swipe forward is a swipe that pours
+  if (i > 0 && teaWaits()) return tip(.36);
   let e = film.stops;
   if (i > 0) { if (film.target - film.G > .6) return; let n = e.find(n => n > film.target + .001); film.target = n ?? e[e.length - 1]; }
   else { let b = e.filter(n => n < film.G - .3); film.target = b.length ? b[b.length - 1] : 0; }
 }
+/** she has come to the teapot, or is on her way to it, and the cup is not full yet */
+function teaWaits() { let k = beats.findIndex(b => b.id === "tea"), g = film.starts[k] + beats[k].stops[0]; return !pour.done && film.cur === k && !film.loading && film.G > film.starts[k] + .3 && film.G <= g + .06 && film.target >= g - .001 && film.target < g + .02; }
+var tip = a => { sound.unlock(), film.idle = 0, pour.want = Math.min(1, Math.max(pour.want, pour.fill) + a), pour.want > .96 && (pour.want = 1); };
 /** straight to the next scene */
 function skip() {
-  if (!film.warm) return; sound.unlock(); let k = film.starts.findIndex(s => s > film.G + .01), g = k < 0 ? film.end : film.starts[k]; pour.active = !1; film.G = g + .001, film.target = film.stops.find(n => n > g) ?? film.total, film.lockTo = 0;
+  if (!film.warm) return; sound.unlock(); let k = film.starts.findIndex(s => s > film.G + .01), g = k < 0 ? film.end : film.starts[k]; pour.active = !1, pour.want = 0; film.G = g + .001, film.target = film.stops.find(n => n > g) ?? film.total, film.lockTo = 0;
 }
 var ss = (i, e, t) => { let n = Math.min(1, Math.max(0, (i - e) / (t - e))); return n * n * (3 - 2 * n); };
 function filmUi() {
@@ -3017,10 +3037,12 @@ function filmUi() {
   let pad = el("div", "position:fixed;inset:0;z-index:5;touch-action:none"), layer = el("div", 'position:fixed;inset:0;z-index:6;pointer-events:none;font-family:Georgia,"Times New Roman",serif;color:#e6d6b0'), lid = up => el("div", `position:absolute;left:-15%;right:-15%;height:58%;${up ? "top:-4%" : "bottom:-4%"};background:#020101;transform:translateY(${up ? -112 : 112}%);border-radius:${up ? "0 0 50% 50% / 0 0 42% 42%" : "50% 50% 0 0 / 42% 42% 0 0"};box-shadow:0 0 60px 40px #020101;will-change:transform`);
   let lidT = lid(!0), lidB = lid(!1), veil = el("div", "position:absolute;inset:0;background:#000"), title = el("div", "position:absolute;left:7%;right:7%;top:38%;text-align:center;font-size:clamp(24px,6.6vw,44px);letter-spacing:.06em;line-height:1.25;text-shadow:0 2px 20px #000", "The Hardest Gift I Gave"), sub = el("div", "position:absolute;left:8%;right:8%;top:calc(38% + clamp(48px,11vw,80px));text-align:center;font-style:italic;font-size:clamp(14px,3.6vw,18px);letter-spacing:.16em"), hint = el("div", "position:absolute;left:0;right:0;bottom:calc(7% + env(safe-area-inset-bottom));text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;opacity:0;text-shadow:0 1px 10px #000"), bar = el("div", "position:absolute;left:0;top:0;height:2px;width:100%;transform-origin:0 0;transform:scaleX(0);background:rgba(230,214,176,.5)");
   hint.innerHTML = `<span>${PHONE ? "Swipe up" : "Scroll"}</span><div style="margin:10px auto 0;width:1px;height:28px;background:linear-gradient(#e6d6b0,transparent)"></div>`;
-  // the ending: the painting itself
-  let end = el("div", "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6vh;opacity:0;visibility:hidden"), img = el("img", "max-height:66vh;max-width:76vw;filter:brightness(1.3);box-shadow:0 0 0 1px rgba(230,214,176,.14),0 24px 90px #000"), cap = el("div", "text-align:center;font-size:clamp(18px,4.6vw,27px);letter-spacing:.06em", "The Hardest Gift I Gave"), by = el("div", "font-style:italic;font-size:14px;letter-spacing:.08em;opacity:.75;margin-top:6px", "Muzammil Qureshi, oil on canvas"), go = el("a", "pointer-events:auto;color:#e6d6b0;font-size:14px;letter-spacing:.1em;text-decoration:none;border-bottom:1px solid rgba(230,214,176,.4);padding:10px 2px 6px", "Return to the gallery"), again = el("button", "pointer-events:auto;background:none;border:0;color:#e6d6b0;opacity:.7;font:14px Georgia,serif;letter-spacing:.1em;cursor:pointer;padding:10px", "Watch again");
-  img.alt = "The painting: a woman in a saffron dress, eyes closed, holding a black feather beside an open cage"; go.href = "../../"; cap.appendChild(by); let row = el("div", "display:flex;gap:26px;align-items:center"); row.append(go, again); end.append(img, cap, row); again.onclick = e => { e.stopPropagation(), film.G = film.target = 0, film.lockTo = 0; };
-  layer.append(lidT, lidB, veil, end, title, sub, hint, bar);
+  // the ending: the last shot stays; its name comes up over it like breath on glass, and under it the way back
+  let end = el("div", "position:absolute;inset:0;visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"), dusk = el("div", "position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 85% 48% at 50% 48%,rgba(10,7,5,.50),rgba(10,7,5,.20) 55%,rgba(6,4,3,.42) 100%)"), barT = el("div", "position:absolute;left:0;right:0;top:0;height:50vh;background:#000;transform:translateY(-101%)"), barB = el("div", "position:absolute;left:0;right:0;bottom:0;height:50vh;background:#000;transform:translateY(101%)"), name = el("div", "position:relative;font-family:Cinzel,'Trajan Pro',Georgia,serif;font-weight:400;color:rgba(255,249,238,.84);text-transform:uppercase;line-height:1.5;text-shadow:0 0 42px rgba(255,236,205,.30),0 1px 18px rgba(0,0,0,.35);padding:0 4%"), go = el("a", "position:relative;margin-top:clamp(34px,6.4vh,64px);font-family:Cinzel,'Trajan Pro',Georgia,serif;font-size:clamp(11px,1.5vh + .25vw,14px);letter-spacing:.26em;text-indent:.26em;text-transform:uppercase;color:rgba(255,248,234,.86);text-decoration:none;padding:15px 26px;border:1px solid rgba(255,248,234,.30);background:rgba(20,14,10,.16);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:background .5s,border-color .5s", "Back to the gallery"); go.href = "../../";
+  go.onmouseenter = () => { go.style.background = "rgba(255,248,234,.14)", go.style.borderColor = "rgba(255,248,234,.6)"; }, go.onmouseleave = () => { go.style.background = "rgba(20,14,10,.16)", go.style.borderColor = "rgba(255,248,234,.30)"; };
+  let lines = [["The", "font-size:clamp(13px,2.1vh + .5vw,24px);letter-spacing:.52em;text-indent:.52em;opacity:.85"], ["Hardest Gift", "font-size:clamp(25px,1.6vh + 4.1vw,78px);letter-spacing:.17em;text-indent:.17em;margin:.12em 0 .1em"], ["I Gave", "font-size:clamp(17px,2.1vh + 1.2vw,38px);letter-spacing:.42em;text-indent:.42em"]].map(([t, c]) => { let d = el("div", c + ";white-space:nowrap;will-change:transform,opacity,filter", t); name.appendChild(d); return d; });
+  end.append(dusk, name, go);
+  layer.append(lidT, lidB, veil, barT, barB, end, title, sub, hint, bar);
   let link = el("a", "position:fixed;z-index:7;top:calc(8px + env(safe-area-inset-top));left:8px;color:#e6d6b0;font:14px Georgia,serif;letter-spacing:.08em;text-decoration:none;padding:12px 12px;opacity:.7;text-shadow:0 1px 8px #000", "\u2190 Gallery"); link.href = "../../";
   let tools = el("div", "position:fixed;z-index:7;top:calc(8px + env(safe-area-inset-top));right:8px;display:flex;align-items:center;color:#e6d6b0;opacity:.75"), tool = (t, label, f) => { let b = el("button", "background:none;border:0;color:inherit;font:14px Georgia,serif;letter-spacing:.06em;min-width:44px;height:44px;cursor:pointer;text-shadow:0 1px 8px #000", t); b.setAttribute("aria-label", label), b.title = label, b.onclick = e => { e.stopPropagation(), f(b); }, tools.appendChild(b); return b; };
   // the letter in plain type, for whoever finds handwriting hard to read
@@ -3029,15 +3051,15 @@ function filmUi() {
   tool("Skip", "Skip to the next scene", skip), tool("\u266A", "Sound on or off", b => { sound.unlock(), sound.mute(!sound.audio.muted), b.style.opacity = sound.audio.muted ? .4 : 1, b.style.textDecoration = sound.audio.muted ? "line-through" : ""; });
   document.body.append(pad, layer, link, tools, text);
   let wheel = 0, last = 0, y0 = null, y1 = null, reading = () => text.style.display === "block";
-  let go1 = d => { if (!film.warm && !window.__still) return; let t = performance.now(); t - last < 420 || (last = t, step(d)); }, tip = a => (sound.unlock(), film.idle = 0, pour.drive = Math.min(1.15, pour.drive + a));
-  addEventListener("wheel", m => { if (reading()) return; m.preventDefault(); if (pour.active && m.deltaY > 0) return tip(Math.min(.3, m.deltaY / 420)); wheel += m.deltaY, Math.abs(wheel) > 40 && (go1(Math.sign(wheel)), wheel = 0); }, { passive: !1 });
-  pad.addEventListener("touchstart", m => { y0 = y1 = m.touches[0].clientY; }, { passive: !0 });
-  pad.addEventListener("touchmove", m => { if (m.preventDefault(), pour.active && y1 !== null) { let y = m.touches[0].clientY; y1 - y > 0 && tip((y1 - y) / 210), y1 = y; } }, { passive: !1 });
-  pad.addEventListener("touchend", m => { if (y0 === null) return; let d = y0 - m.changedTouches[0].clientY; if (y0 = y1 = null, pour.active && d > -30) return sound.unlock(); m.preventDefault(), go1(Math.abs(d) > 30 ? Math.sign(d) : 1); });
-  pad.addEventListener("click", () => pour.active ? tip(.3) : go1(1));
-  addEventListener("keydown", m => { if (reading()) return m.key === "Escape" && close.onclick(); let f = ["ArrowDown", "PageDown", " ", "ArrowRight"].includes(m.key), b = ["ArrowUp", "PageUp", "ArrowLeft"].includes(m.key); if (!f && !b || m.target.tagName === "BUTTON" && m.key === " ") return; m.preventDefault(), pour.active && f ? tip(.28) : go1(f ? 1 : -1); });
+  let go1 = d => { if (!film.warm && !window.__still) return; let t = performance.now(); t - last < 420 || (last = t, step(d)); }, gave = 0;
+  addEventListener("wheel", m => { if (reading()) return; m.preventDefault(); if (teaWaits() && m.deltaY > 0) return tip(Math.min(.2, m.deltaY / 900)); wheel += m.deltaY, Math.abs(wheel) > 40 && (go1(Math.sign(wheel)), wheel = 0); }, { passive: !1 });
+  pad.addEventListener("touchstart", m => { y0 = y1 = m.touches[0].clientY, gave = 0; }, { passive: !0 });
+  pad.addEventListener("touchmove", m => { if (m.preventDefault(), y1 !== null) { let y = m.touches[0].clientY, a = (y1 - y) / 420; a > 0 && teaWaits() && (tip(a), gave += a), y1 = y; } }, { passive: !1 });
+  pad.addEventListener("touchend", m => { if (y0 === null) return; let d = y0 - m.changedTouches[0].clientY; y0 = y1 = null, m.preventDefault(); if (teaWaits() && d > -30) return gave < .36 && tip(.36 - gave); go1(Math.abs(d) > 30 ? Math.sign(d) : 1); });
+  pad.addEventListener("click", () => teaWaits() ? tip(.36) : go1(1));
+  addEventListener("keydown", m => { if (reading()) return m.key === "Escape" && close.onclick(); let f = ["ArrowDown", "PageDown", " ", "ArrowRight"].includes(m.key), b = ["ArrowUp", "PageUp", "ArrowLeft"].includes(m.key); if (!f && !b || m.target.tagName === "BUTTON" && m.key === " ") return; m.preventDefault(), teaWaits() && f ? tip(.36) : go1(f ? 1 : -1); });
   for (let t of ["pointerdown", "keydown", "touchend"]) addEventListener(t, sound.unlock, { passive: !0 });
-  return film.ui = { layer, veil, title, sub, hint, bar, lidT, lidB, end, img, read };
+  return film.ui = { layer, dusk, lines, go, barT, barB, link, tools, veil, title, sub, hint, bar, lidT, lidB, end, read };
 }
 function filmTick(i) {
   if (!film.on) return;
@@ -3051,11 +3073,17 @@ function filmTick(i) {
   let r = film.G, a = Math.max(0, film.starts.findLastIndex(x => r >= x)), o = beats[a], c = Math.min(o.dur, Math.max(0, r - film.starts[a]));
   soundTick(a, c, r), a !== film.cur && !film.loading && enterBeat(a);
   let l = !film.loading && film.cur === a; l && (pov.local = c);
-  let h = Math.min(a === 0 || o.join ? 9 : c, a === beats.length - 1 || beats[a + 1].join ? 9 : o.dur - c), d = ss(r, film.end - 1.6, film.end + .6), u = 1 - ss(r, .3, film.intro + 2.2), b = 1 - ss(h, .05, .5), g = Math.min(1, Math.max(pov.lid, b));
+  let h = Math.min(a === 0 || o.join ? 9 : c, a === beats.length - 1 || beats[a + 1].join ? 9 : o.dur - c), d = 0, u = 1 - ss(r, .3, film.intro + 2.2), b = 1 - ss(h, .05, .5), g = Math.min(1, Math.max(pov.lid, b));
   e.lidT.style.transform = `translateY(${(-112 + g * 112).toFixed(2)}%)`, e.lidB.style.transform = `translateY(${(112 - g * 112).toFixed(2)}%)`, e.veil.style.opacity = !film.warm && !window.__still ? .55 + .45 * (pov.ready ? 0 : 1) : l ? Math.max(u * .38, d).toFixed(3) : 1;
-  let p = ss(r, film.end + .8, film.end + 3.6); e.end.style.opacity = p.toFixed(3), e.end.style.visibility = p > .01 ? "visible" : "hidden", r > film.starts[beats.length - 2] && !e.img.src && (e.img.src = "./painting.webp");
+  // the last shot: the picture narrows to a film's shape, the name is drawn together out of the light, then the button
+  let W = o.id === "write" ? r - film.starts[a] : 0, fin = W > 26, near = ss(W, 27, 31), on = ss(W, 31.5, 35), tall = innerHeight > innerWidth, shape = Math.max(0, tall ? innerHeight * .075 : (innerHeight - innerWidth / 2.2) / 2);
+  if (fin || e.fin) {
+    e.fin = fin, e.barT.style.transform = `translateY(calc(-100% + ${(shape * near).toFixed(1)}px))`, e.barB.style.transform = `translateY(calc(100% - ${(shape * near).toFixed(1)}px))`, e.end.style.visibility = fin && on > 0 ? "visible" : "hidden", e.dusk.style.opacity = on.toFixed(3);
+    e.lines.forEach((m, k) => { let q = ss(W, 32 + k * 1.1, 35.6 + k * 1.1); m.style.opacity = (q * (k ? 1 : .85)).toFixed(3), m.style.filter = q > .995 ? "none" : `blur(${((1 - q) * 9).toFixed(2)}px)`, m.style.transform = `scale(${(1.10 - .10 * q).toFixed(4)})`; });
+    let b = ss(W, 38, 40.5); e.go.style.opacity = b.toFixed(3), e.go.style.pointerEvents = b > .5 ? "auto" : "none", e.link.style.opacity = e.tools.style.opacity = (.7 * (1 - on)).toFixed(3), e.link.style.pointerEvents = e.tools.style.pointerEvents = on > .5 ? "none" : "";
+  }
   e.title.style.opacity = u.toFixed(3), e.sub.textContent = film.warm ? "" : "Loading the room\u2026 " + Math.round(film.pct || 0) + "%", e.sub.style.opacity = film.warm ? 0 : .8;
-  let last = r > film.end - .5; e.hint.style.opacity = film.warm && !last ? (Math.max(u > .97 ? 1 : 0, pour.active ? .95 : 0, smooth(film.idle, 3.2, 5) * .6) * (.62 + .25 * Math.sin(i * 2.2))).toFixed(3) : 0, e.bar.style.transform = `scaleX(${(r / film.total).toFixed(4)})`, e.read.style.display = o.letter ? "" : "none", o.letter || film.text.style.display === "none" || (film.text.style.display = "none");
+  let last = r > film.starts[beats.length - 1] + 25.8; e.hint.style.opacity = film.warm && !last ? (Math.max(u > .97 ? 1 : 0, pour.active ? .95 : 0, smooth(film.idle, 3.2, 5) * .6) * (.62 + .25 * Math.sin(i * 2.2))).toFixed(3) : 0, e.bar.style.transform = `scaleX(${(r / film.total).toFixed(4)})`, e.read.style.display = o.letter ? "" : "none", o.letter || film.text.style.display === "none" || (film.text.style.display = "none");
 }
 window.__film = { ui: () => film.ui, state: film, step, skip, seek: i => { film.target = i, film.G = i; } };
 
@@ -3069,9 +3097,11 @@ function adaptQuality() {
   if (e > 25) to = Math.max(PR.min, PR.now * (e > 40 ? .8 : .9)), pace.good = 0; else if (e < 18.2 && ++pace.good > 5 && film.idle > .5) to = Math.min(PR.max, PR.now + .12), pace.good = 0;
   Math.abs(to - PR.now) > .02 && (PR.now = to, renderer.setPixelRatio(to), composer.setPixelRatio(to), window.__pr = to);
 }
+// the fire's light on her things: usually a little out in the room; low among the logs when she kneels at it
+var FIREAT = [vec(0, 1.05, 1.05), vec(.05, .45, .5)];
 function frame(i) {
   film.warm && !window.__still && adaptQuality(), filmTick(i), moveBird(i), fireU.uTime.value = i, shaftMat.uniforms.uTime.value = i, grade.uniforms.uTime.value = i;
-  let f = .82 + .1 * Math.sin(i * 7.3) + .06 * Math.sin(i * 13.1 + 1.3) + .05 * Math.sin(i * 3.1); cr.intensity = 18 * (pov.fireBoost || 1) * f, bakeU.flick.value = (f - .82) * .75;
+  let f = .82 + .1 * Math.sin(i * 7.3) + .06 * Math.sin(i * 13.1 + 1.3) + .05 * Math.sin(i * 3.1); cr.intensity = 18 * (pov.fireBoost || 1) * f, cr.position.lerpVectors(FIREAT[0], FIREAT[1], pov.fireLow || 0), bakeU.flick.value = (f - .82) * .75;
   runPov(i), shaftMat.uniforms.uFade.value = MathUtils.smoothstep(camera.position.x, -2.2, .4) * (pov.shaft ?? 1);
   for (let e of billboards) { let t = e.getWorldPosition(new Vector3()); e.rotation.y = Math.atan2(camera.position.x - t.x, camera.position.z - t.z) - firePlace.rotation.y; }
   composer.render();

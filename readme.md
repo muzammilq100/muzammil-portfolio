@@ -140,7 +140,9 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
   - "Wind across open window" by richwise (https://freesound.org/s/866682/), CC0.
   - "Quill pen writing on hard paper various speed.wav" by marcoman89 (https://freesound.org/s/194905/), CC0.
   - Knuckles on wood: Freesound sound 383761, "Knocking / knock on a door", supplied by Muzammil; cut into single knocks (`knock1-4.wav`).
-  - The song on the gramophone: "Kabhi Hum Khoobsurat Thay", Nayyara Noor, supplied by Muzammil; from 2:57 (`song.mp3`). A commercial recording: its rights belong to their owners.
+  - The song on the gramophone: "Kabhi Hum Khoobsurat Thay", Nayyara Noor, supplied by Muzammil; `song.mp3` begins at 0:50 of the recording and is kept as one channel. A commercial recording: its rights belong to their owners.
   - The robin's calls and the crackle of the record are made in the code (`src/hardest-gift/sound.js`).
 - The carved low table, the cushioned stool and the gramophone: models supplied by Muzammil (originals prepared in `source/hardest-gift/furniture/`; makers' names and licences to be added).
-- The feathers in the drawer and the robin's feather: two Sketchfab models supplied by Muzammil ("3 great feathers pack" and "bird feathers atlas"), merged and with their textures shrunk, in `static/rooms/hardest-gift/models*/feathers.glb`.
+- The feathers in the drawer, the robin's black feather and her face at the window are pictures made for this room in Blender (`scripts/hardest-gift/feathers.py`, `scripts/hardest-gift/face/`); the face starts from the model of her that is also seen through the window.
+- The title at the end is set in Cinzel by Natanael Gama (SIL Open Font License 1.1, `static/rooms/hardest-gift/fonts/OFL.txt`).
+- The fall of the letter into the fire is a cloth simulation of the sheet (`scripts/hardest-gift/letter-fall.c`), and the ivy and dry vines on the wall are grown in the code (`src/hardest-gift/vines.js`).
