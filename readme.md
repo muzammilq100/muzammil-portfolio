@@ -118,6 +118,10 @@ Behind "Love me like I am Already Dead" (src/conservatory.js): a way in under it
 - "Side Table Tall 01" from Poly Haven (https://polyhaven.com, CC0).
 - Darkroom props from Poly Haven (https://polyhaven.com, CC0): "Plastic Bottle Gallon", "Multi Cleaner 5 Litre", "Pull Chain Light Socket" and "Lightbulb 01".
 
+## Her room ("The Hardest Gift I Gave")
+
+A page of its own (`rooms/hardest-gift/`, from `src/hardest-gift/`), entered from the painting's story. Going in and coming home are a blink (`src/blink.js`): the eyes close on one page and open on the next once its picture is ready. Coming home, the visitor is before the painting again; if the browser kept the gallery in memory it is there at once.
+
 ## The Hardest Gift room: hands and sound credits
 
 - Her hands: a photo-scanned female hand (royalty-free), rigged, mirrored for the left hand and given a longer forearm, in `static/rooms/hardest-gift/models*/hands.glb`. Her saffron sleeve is made in the code.

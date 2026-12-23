@@ -7,6 +7,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { windowMaterial, SKY } from "./sky.js";
 import * as sound from "./sound.js";
 import { growVines } from "./vines.js";
+import blink from "../blink.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -3090,6 +3091,8 @@ function filmUi() {
   let read = tool("Aa", "Read the letter as plain text", () => text.style.display = "block"); read.style.display = "none";
   tool("Skip", "Skip to the next scene", skip), tool("\u266A", "Sound on or off", b => { sound.unlock(), sound.mute(!sound.audio.muted), b.style.opacity = sound.audio.muted ? .4 : 1, b.style.textDecoration = sound.audio.muted ? "line-through" : ""; });
   document.body.append(pad, layer, link, tools, text);
+  // home is a blink away: the eyes close here and open again before the painting
+  for (let a of [go, link]) a.addEventListener("click", m => { if (m.metaKey || m.ctrlKey || m.shiftKey) return; m.preventDefault(), m.stopPropagation(), sound.hush(), blink.go("../../", "home-again", viaBlink && document.referrer.startsWith(location.origin)); });
   let wheel = 0, last = 0, y0 = null, y1 = null, reading = () => text.style.display === "block";
   let go1 = d => { if (!film.warm && !window.__still) return; let t = performance.now(); t - last < 420 || (last = t, step(d)); }, gave = 0;
   addEventListener("wheel", m => { if (reading()) return; m.preventDefault(); if (teaWaits() && m.deltaY > 0) return tip(Math.min(.2, m.deltaY / 900)); wheel += m.deltaY, Math.abs(wheel) > 40 && (go1(Math.sign(wheel)), wheel = 0); }, { passive: !1 });
@@ -3114,7 +3117,7 @@ function filmTick(i) {
   soundTick(a, c, r), a !== film.cur && !film.loading && enterBeat(a);
   let l = !film.loading && film.cur === a; l && (pov.local = c);
   let h = Math.min(a === 0 || o.join ? 9 : c, a === beats.length - 1 || beats[a + 1].join ? 9 : o.dur - c), d = 0, u = 1 - ss(r, .3, film.intro + 2.2), b = 1 - ss(h, .05, .5), g = Math.min(1, Math.max(pov.lid, b));
-  e.lidT.style.transform = `translateY(${(-112 + g * 112).toFixed(2)}%)`, e.lidB.style.transform = `translateY(${(112 - g * 112).toFixed(2)}%)`, e.veil.style.opacity = !film.warm && !window.__still ? .55 + .45 * (pov.ready ? 0 : 1) : l ? Math.max(u * .38, d).toFixed(3) : 1;
+  e.lidT.style.transform = `translateY(${(-112 + g * 112).toFixed(2)}%)`, e.lidB.style.transform = `translateY(${(112 - g * 112).toFixed(2)}%)`, e.veil.style.opacity = !film.warm && !window.__still ? 0 : l ? Math.max(u * .38, d).toFixed(3) : 1;
   // the last shot: the picture narrows to a film's shape, the name is drawn together out of the light, then the button
   let W = o.id === "write" ? r - film.starts[a] : 0, fin = W > 26, near = ss(W, 27, 31), on = ss(W, 31.5, 35), tall = innerHeight > innerWidth, shape = Math.max(0, tall ? innerHeight * .035 : (innerHeight - innerWidth / 2.02) / 2);
   if (fin || e.fin) {
@@ -3144,6 +3147,7 @@ function frame(i) {
   let f = .82 + .1 * Math.sin(i * 7.3) + .06 * Math.sin(i * 13.1 + 1.3) + .05 * Math.sin(i * 3.1); cr.intensity = 18 * (pov.fireBoost || 1) * f, cr.position.lerpVectors(FIREAT[0], FIREAT[1], pov.fireLow || 0), bakeU.flick.value = (f - .82) * .75;
   runPov(i), shaftMat.uniforms.uFade.value = MathUtils.smoothstep(camera.position.x, -2.2, .4) * (pov.shaft ?? 1);
   for (let e of billboards) { let t = e.getWorldPosition(new Vector3()); e.rotation.y = Math.atan2(camera.position.x - t.x, camera.position.z - t.z) - firePlace.rotation.y; }
+  if (!film.warm && !window.__still) return;   // the eyes are still shut: all the strength goes into getting the room ready
   let q = ending.last, on = q ? q.k : 0; on < 1 && composer.render();
   if (on > 0) { let a = renderer.autoClear; renderer.setRenderTarget(null), renderer.autoClear = on >= 1, renderer.render(q.S, q.cam), renderer.autoClear = a, q.k = 0; }
 }
@@ -3151,8 +3155,11 @@ window.__pour = pour, window.renderAt = frame, window.__scene = scene, window.__
 firstLoad.onProgress = (i, e, t) => { film.pct = Math.max(film.pct || 0, Math.min(99, e / Math.max(14, t) * 100)); };
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight, camera.updateProjectionMatrix(), renderer.setSize(innerWidth, innerHeight), composer.setSize(innerWidth, innerHeight); });
 document.addEventListener("visibilitychange", () => { let c = sound.audio.ctx; c && (document.hidden ? c.suspend() : c.resume()); });
+// the visitor blinked in the gallery: the eyes are shut until the room is there, and then they open
+var viaBlink = blink.cameFrom("to-her-room"); blink.shut(4);
+addEventListener("pageshow", i => { i.persisted && location.reload(); });
 var povReady = loadPov();
 filmUi(), film.on = window.__furn = !0, renderer.setAnimationLoop(() => (clock.update(), frame(clock.getElapsed())));
 (async () => {
-  await povReady, await enterBeat(0), pov.local = 0, await settle(scene), film.warm = !0, fillIn();
+  await povReady, await enterBeat(0), pov.local = 0, await settle(scene), film.warm = !0, await frameGap(), await frameGap(), blink.open(), fillIn();
 })();

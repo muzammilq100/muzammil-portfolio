@@ -345,8 +345,10 @@ function button(p) {
 }
 
 // "The Hardest Gift I Gave": her room (static/rooms/hardest-gift/, a page of
-// its own, built in three.js). PREVIEW BRANCH ONLY: the screen fades to black
-// and the room opens; "Back to the gallery" brings the visitor home.
+// its own, built in three.js). The visitor blinks: the eyes close on the
+// painting and open in her room; "Back to the gallery" is a blink too, and
+// they are before the painting again (blink.js, index.js, tour.js).
+const blink = require('./blink');
 const GIFT_SLUG = 'the-hardest-gift-i-gave';
 const FEATHER_SVG = '<svg aria-hidden="true" width="16" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C12 4 6 9 5 19"/><path d="M20 4c0 7-5 12-12 13"/><path d="M5 19l-2 2"/></svg>';
 function giftButton(p) {
@@ -356,11 +358,7 @@ function giftButton(p) {
 	b.addEventListener('pointerdown', (e) => e.stopPropagation());
 	b.addEventListener('click', (e) => {
 		e.stopPropagation();
-		const veil = document.createElement('div');
-		veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity 1.4s ease;z-index:9999;pointer-events:none';
-		document.body.appendChild(veil);
-		requestAnimationFrame(() => { veil.style.opacity = '1'; });
-		setTimeout(() => { location.href = 'rooms/hardest-gift/'; }, 1450);
+		blink.go('rooms/hardest-gift/', 'to-her-room');
 	});
 	return b;
 }

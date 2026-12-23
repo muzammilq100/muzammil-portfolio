@@ -76,11 +76,18 @@ function close() {
 	setTimeout(() => screen.remove(), 1400);
 }
 
+// what to do when the gallery is ready (a visitor coming back opens their eyes)
+const waiting = [];
+const whenReady = (fn) => { if (finished) fn(); else waiting.push(fn); };
+
 function finish() {
 	if (finished) return;
 	finished = true;
 	window.__galleryReady = true;
+	waiting.splice(0).forEach((fn) => fn());
 	if (!screen) return;
+	// (someone coming back from a room has their eyes shut: no loading screen to fade)
+	if (document.documentElement.classList.contains('returning')) { screen.classList.add('done'); screen.remove(); return; }
 	target = 1;
 	if (!nameEl) close();
 }
@@ -126,4 +133,4 @@ window.fetch = function (input, init) {
 	return p.then(settle, (e) => { settle(); throw e; });
 };
 
-module.exports = { finish, isOpen: () => !!(screen && !screen.classList.contains('done')) };
+module.exports = { finish, whenReady, isOpen: () => !!(screen && !screen.classList.contains('done')) };

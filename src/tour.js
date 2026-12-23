@@ -206,7 +206,7 @@ const HALL = [
 	{ side: 'left', z: 23.5 },     // A Private Eulogy
 	{ side: 'left', z: 14.6 },     // Everything Else Was Easier To Perform
 	{ side: 'right', z: 14.6 },    // Uncertainty
-	{ side: 'right', z: 23.5 },    // The Hardest Gift I Gave
+	{ side: 'right', z: 23.5, slug: 'the-hardest-gift-i-gave' },    // The Hardest Gift I Gave
 	{ side: 'right', z: 34.5 }     // Love me like I am Already Dead
 ];
 
@@ -2327,6 +2327,14 @@ module.exports = function createTour(opts) {
 
 	return {
 		update,
+		/** back from a painting's own room: at rest before that painting, as if never gone */
+		arrive(slug) {
+			const h = HALL.findIndex((p) => p.slug === slug);
+			if (h < 0) return;
+			scroll = target = AT[12 + h];
+			vel = 0; auto = false; restClock = 0; lastInput = now;
+			started = true; fadeIn.start = now - 10;
+		},
 		get active() { return active && !exiting; },
 		// after "Explore freely": glide from the tour's camera into the
 		// visitor's own over a moment, then let go entirely

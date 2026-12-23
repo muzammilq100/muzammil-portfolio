@@ -17,6 +17,11 @@
 // and any device that struggles steps down a notch (see quality.js)
 // the loading screen and the smaller (gzipped) downloads: first of all
 const loader = require('./loader');
+const blink = require('./blink');
+// coming home from a painting's own room: the page starts with its eyes shut
+// (base.html hides the loading screen in that case)
+const returning = document.documentElement.classList.contains('returning');
+if (returning) { blink.cameFrom('home-again'); blink.shut(); setTimeout(() => blink.open(), 24000); }
 
 const quality = require('./quality');
 
@@ -106,6 +111,7 @@ function canDraw() {
 }
 if (!canDraw()) {
 	loader.finish();
+	if (returning) blink.open();
 	listView.show(true);
 	throw new Error('This device cannot draw the 3D gallery; showing the list instead.');
 }
@@ -128,6 +134,14 @@ regl = require('regl')({
 		antialias: false
 	},
 	pixelRatio: quality.pixelRatio
+});
+
+// (kept by the browser while the visitor was in another room, the gallery may
+// have lost its graphics: then it is loaded afresh, behind closed eyes)
+window.addEventListener('pageshow', (e) => {
+	if (!e.persisted || !regl._gl || !regl._gl.isContextLost()) return;
+	try { sessionStorage.setItem('blink', 'home-again'); } catch (err) { /* the entrance, then */ }
+	location.reload();
 });
 
 if (location.hash === '#list') listView.show(false);
@@ -224,6 +238,12 @@ const tour = require('./tour')({
 	onExit: () => fps.setPaused(false)
 });
 fps.setPaused(true);
+// back from her room: the eyes are still shut from the blink there; they
+// open before "The Hardest Gift I Gave", once the gallery is drawn again
+if (returning) {
+	tour.arrive('the-hardest-gift-i-gave');
+	loader.whenReady(() => setTimeout(() => { blink.open(); document.documentElement.classList.remove('returning'); }, 350));
+}
 if (/tourdebug/.test(location.search)) window.__post = post;
 
 // where the camera is this frame (the tour's, or the visitor's own)

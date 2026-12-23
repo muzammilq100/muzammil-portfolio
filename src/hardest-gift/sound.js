@@ -22,6 +22,8 @@ export function unlock() {
 	const n = c.sampleRate * 5, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = l * .93 + (Math.random() * 2 - 1) * .07; d[i] = l * .05; if (Math.random() < 14 / c.sampleRate) { const a = .04 + Math.random() * Math.random() * .3, k = 10 + Math.random() * 40; for (let j = 0; j < k && i + j < n; j++) d[i + j] += a * (Math.random() * 2 - 1) * (1 - j / k); } }
 	const s = c.createBufferSource(); s.buffer = b; s.loop = true; crackle = c.createGain(); crackle.gain.value = .22; s.connect(crackle).connect(hp); s.start();
 }
+/** she closes her eyes and leaves: everything dies away */
+export function hush() { if (audio.master) audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, .12); }
 export function mute(m) { audio.muted = m; if (audio.master) audio.master.gain.value = m ? 0 : .9; }
 /** the needle goes down: from = seconds into song.mp3 (0 is 0:50 of the recording, 10 is 1:00) */
 export function startSong(from = 0) { stopSong(); audio.wantSong = true; songFrom = from; songT0 = performance.now(); playSong(); }
