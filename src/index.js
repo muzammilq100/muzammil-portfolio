@@ -112,6 +112,7 @@ function canDraw() {
 if (!canDraw()) {
 	loader.finish();
 	if (returning) blink.open();
+	{ const d = document.getElementById('door'); if (d) d.remove(); }   // (no rooms without 3D: the list, then)
 	listView.show(true);
 	throw new Error('This device cannot draw the 3D gallery; showing the list instead.');
 }
@@ -243,6 +244,16 @@ fps.setPaused(true);
 if (returning) {
 	tour.arrive('the-hardest-gift-i-gave');
 	loader.whenReady(() => setTimeout(() => { blink.open(); document.documentElement.classList.remove('returning'); }, 350));
+}
+// come by a room's own address (doors.js): in through its door
+else {
+	require('./doors').open({
+		whenReady: loader.whenReady,
+		before: (slug) => tour.arrive(slug),
+		find: (slug) => placement.interactables().find((p) => p.slug === slug),
+		warm: (p) => { conservatory.button(p); },
+		go: (p) => { const b = conservatory.button(p); if (b) b.click(); }
+	});
 }
 if (/tourdebug/.test(location.search)) window.__post = post;
 

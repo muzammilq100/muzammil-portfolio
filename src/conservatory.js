@@ -349,6 +349,7 @@ function button(p) {
 // painting and open in her room; "Back to the gallery" is a blink too, and
 // they are before the painting again (blink.js, index.js, tour.js).
 const blink = require('./blink');
+const doors = require('./doors');
 const GIFT_SLUG = 'the-hardest-gift-i-gave';
 const FEATHER_SVG = '<svg aria-hidden="true" width="16" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C12 4 6 9 5 19"/><path d="M20 4c0 7-5 12-12 13"/><path d="M5 19l-2 2"/></svg>';
 function giftButton(p) {
@@ -358,7 +359,7 @@ function giftButton(p) {
 	b.addEventListener('pointerdown', (e) => e.stopPropagation());
 	b.addEventListener('click', (e) => {
 		e.stopPropagation();
-		blink.go('rooms/hardest-gift/', 'to-her-room');
+		blink.go(GIFT_SLUG, 'to-her-room');   // (its own address, doors.js)
 	});
 	return b;
 }
@@ -469,6 +470,7 @@ function enter(p) {
 	noted = false;
 	builtAt = null;
 	document.body.classList.add('in-conservatory');
+	doors.address(p.slug);
 	setPhase('zoom');
 	buildUi();
 }
@@ -547,6 +549,7 @@ function finishLeaving() {
 	if (nameCard) { nameCard.remove(); nameCard = null; }
 	window.removeEventListener('keydown', escKey);
 	document.body.classList.remove('in-conservatory');
+	doors.address('');
 	setPhase('back');
 }
 

@@ -21,6 +21,7 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const esbuild = require('esbuild');
+const { DOORS } = require('../src/doors');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -92,7 +93,66 @@ function writeHtml() {
 		.replace(/%APP%/g, 'app.js?v=' + v)
 		.replace(/%SITE%/g, SITE);
 	fs.writeFileSync(path.join(DIST, 'index.html'), html);
+	writeDoors(html);
 }
+
+// each room's own address: <slug>.html, served at /<slug> (src/doors.js).
+// Beside index.html, so every file is found just as from the gallery.
+function writeDoors(gallery) {
+	const swap = (h, a, b) => { if (!a.test(h)) throw new Error('doors: nothing to change at ' + a); return h.replace(a, () => b); };
+	for (const d of DOORS) {
+		const share = `<link rel="canonical" href="${SITE}/${d.slug}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Muzammil · Virtual Gallery">
+    <meta property="og:title" content="${d.title}">
+    <meta property="og:description" content="${d.line} An oil painting by Muzammil, and the room behind it.">
+    <meta property="og:url" content="${SITE}/${d.slug}">
+    <meta property="og:image" content="${SITE}/og/${d.slug}.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="${d.title}, an oil painting by Muzammil">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="${d.title}">
+    <meta name="twitter:description" content="${d.line}">
+    <meta name="twitter:image" content="${SITE}/og/${d.slug}.jpg">`;
+		const about = `<meta name="description" content="${d.title}, an oil painting by Muzammil, and the room behind it. ${d.line}">`;
+		let h;
+		if (d.page) {
+			// a page of its own: the same page, its files found where they are
+			h = fs.readFileSync(path.join(DIST, d.page, 'index.html'), 'utf8');
+			h = swap(h, /<meta name="robots" content="noindex">/, `<base href="${d.page}">\n${about}\n${share}`);
+			h = swap(h, /<title>[^<]*<\/title>/, `<title>${d.title} · Muzammil</title>`);
+		} else {
+			h = swap(gallery, /<html lang="en">/, `<html lang="en" data-door="${d.slug}">`);
+			h = swap(h, /<title>[^<]*<\/title>/, `<title>${d.title} · Muzammil</title>`);
+			h = swap(h, /<meta name="description"[^>]*>/, about);
+			h = swap(h, /<link rel="canonical"[\s\S]*?<meta name="twitter:image"[^>]*>/, share);
+			h = swap(h, /<\/style>\s*<script>try/, DOOR_CSS + '    </style>\n    <script>try');
+			h = swap(h, /<body>/, `<body>
+    <div id="door"><span>An oil painting by Muzammil</span><h1>${d.title}</h1><button type="button" disabled><b>Step in</b><i aria-hidden="true"></i></button></div>`);
+		}
+		fs.writeFileSync(path.join(DIST, d.slug + '.html'), h);
+	}
+}
+const DOOR_CSS = `
+      /* a room's own address: a dark door with the painting's name (src/doors.js) */
+      #door { position: fixed; inset: 0; z-index: 1001; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
+        background: #020101; color: #f6ead0; text-align: center; font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; transition: opacity 1.1s ease; }
+      #door.open { opacity: 0; pointer-events: none; }
+      #door span { font: 500 11px/1.4 Georgia, serif; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: #e9cf9a; opacity: .8; }
+      #door h1 { margin: 20px 0 34px; max-width: 14em; font-weight: 500; font-size: clamp(36px, 5.4vw, 76px); line-height: 1.12; text-wrap: balance; }
+      #door button { position: relative; min-width: 168px; height: 50px; padding: 0 30px; border: 1px solid rgba(233, 207, 154, .5); border-radius: 26px; background: rgba(120, 20, 34, .22); color: #f6ead0; cursor: pointer;
+        font: 500 21px/1 'Cormorant Garamond', Georgia, serif; letter-spacing: .04em; transition: border-color .8s, background .5s; }
+      #door button:disabled { border-color: transparent; background: none; cursor: default; }
+      #door button:not(:disabled):hover { background: rgba(150, 26, 44, .45); }
+      #door button:focus-visible { outline: 2px solid #e9cf9a; outline-offset: 4px; }
+      #door b { font-weight: 500; opacity: 0; transition: opacity .9s; }
+      #door.ready b { opacity: 1; }
+      #door i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3px; border-radius: 50%; background: #e9cf9a; box-shadow: 0 0 14px 4px rgba(233, 190, 120, .5); animation: door 2.2s ease-in-out infinite; transition: opacity .5s; }
+      #door.ready i { opacity: 0; animation: none; }
+      @keyframes door { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+      .returning #door { display: none; }
+`;
 
 function copyAssets() {
 	// 3D models, textures; every .bin also gets a .bin.gz (see src/loader.js)

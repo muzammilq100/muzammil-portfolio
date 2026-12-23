@@ -203,11 +203,11 @@ const LEAF_REST = [7.89, 0.03, 19.03];              // its last rest, in a patch
 const LEFT_X = 0.36, RIGHT_X = 13.64;
 const HALL = [
 	{ side: 'left', z: 34.5 },     // Between Grief and Acceptance
-	{ side: 'left', z: 23.5 },     // A Private Eulogy
+	{ side: 'left', z: 23.5, slug: 'a-private-eulogy' },     // A Private Eulogy
 	{ side: 'left', z: 14.6 },     // Everything Else Was Easier To Perform
 	{ side: 'right', z: 14.6 },    // Uncertainty
 	{ side: 'right', z: 23.5, slug: 'the-hardest-gift-i-gave' },    // The Hardest Gift I Gave
-	{ side: 'right', z: 34.5 }     // Love me like I am Already Dead
+	{ side: 'right', z: 34.5, slug: 'love-me-like-i-am-already-dead' }     // Love me like I am Already Dead
 ];
 
 // where the leaf hangs before a hall painting (to the painting's side of
@@ -2327,7 +2327,7 @@ module.exports = function createTour(opts) {
 
 	return {
 		update,
-		/** back from a painting's own room: at rest before that painting, as if never gone */
+		/** back from a painting's own room, or come by its own address: at rest before that painting, as if never gone */
 		arrive(slug) {
 			const h = HALL.findIndex((p) => p.slug === slug);
 			if (h < 0) return;
