@@ -38,3 +38,5 @@ The key is three Dobermans traced from the painting (`room/dogkey.py`). Jointed 
 
 ## Scene two (fifteen)
 `src/guardians/scene2.js`. Open it straight away with `?scene=2&toy=clown|elephant|train|monkey|book`. Noor at fifteen: `dec.py 15` → `hair.py` (no cap, only the band) → `rig15.py` → `act15.py export`. Candles, charcoal, sketchbook, computer, books: `room2/props2.py`. The charcoal drawings are made from the painting and from pictures of the room itself: `room2/charcoal.py`. The light is not baked again: the baked shadows are scene one's.
+
+The monkey of scene two is the supplied `monkey15.glb`; `monkey15/grin.py` adds his shapes Grin and Long, `src/guardians/monkey15.js` moves him. The words are in Cinzel and come letter by letter (`spell` in the page).

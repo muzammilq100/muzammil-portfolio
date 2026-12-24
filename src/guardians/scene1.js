@@ -101,7 +101,8 @@ export function sceneOne(ctx) {
 	const lap = (n) => { const [s, x, y, z, turn = 0] = HOLD[n], v = new Vector3(x, z, -y).applyMatrix4(me.matrixWorld); return { p: v, s, turn: me.rotation.y + turn }; };
 
 	// ------------------------------------------------------------ words
-	const sub = $('sub'), cue = $('cue'), said = {}; let subOn = ''; const say = (t, kind = '') => { if (subOn === t + kind) return; subOn = t + kind; sub.classList.remove('on'); setTimeout(() => { if (subOn !== t + kind) return; sub.textContent = t; sub.className = kind + (t ? ' on' : ''); }, sub.textContent ? 380 : 20); };
+	const sub = $('sub'), cue = $('cue'), said = {}; let subOn = ''; const say = (t, kind = '') => { if (subOn === t + kind) return; subOn = t + kind; sub.classList.remove('on'); setTimeout(() => { if (subOn !== t + kind) return; $('said').textContent = t; spell(sub, t, 1.1); sub.className = kind + (t ? ' on' : ''); }, sub.textContent ? 380 : 20); };
+	{ const l = $('last'); l.setAttribute('aria-label', l.textContent); window.spell(l, l.textContent, 9); } const spell = window.spell;
 	const lines = (t, L) => { let c = ['', '']; for (const [a, b, s, k = ''] of L) if (t >= a && t < b) c = [s, k]; say(...c); };
 	const thanks = crayonWords($('crayon'), () => fx.crayon(.16));
 
@@ -312,7 +313,7 @@ export function sceneOne(ctx) {
 	function next() { const b = beat(); if (b && b.off) b.off(); T.i = Math.min(T.i + 1, BEATS.length - 1); T.t = T.p = T.target = 0; T.idle = 0; T.hold = 0; T.from = [cam.p.clone(), cam.a.clone(), cam.mm, cam.n]; cue.classList.remove('on'); const n = beat(); document.body.dataset.beat = n.id; if (n.on) n.on(); }
 	// scene two: made when its files are here, and put in before the end
 	let two = null; const inner = () => ({ ctx, T, P, H, H2, S_, things, toys, live, world, camera, TAPS, STILL, texture, glide, fly, hold, off, handOn, keys, way, between, turnX, turnY, turnZ, CM, onKey, turnKey, once, lines, say, spot, mood, feet, Pl, PLAY, SIZE, GRIP, chosen, groundAt, tall, cam, pinchCrayon, LIE, lieAt, KEYEND, BACKLASH, STROKE, TURNS, TWIST, H0, H1, me, red, SIT, ease, next, beat, BufferAttribute, sun: ctx.sun });
-	function second(file15, props2) { two = sceneTwo(inner(), file15, props2); const i = BEATS.findIndex((b) => b.id === 'over'); BEATS.splice(i, 1, ...two.beats); return two; }
+	function second(file15, props2, ape) { two = sceneTwo(inner(), file15, props2, ape); const i = BEATS.findIndex((b) => b.id === 'over'); BEATS.splice(i, 1, ...two.beats); return two; }
 	const jump = new URLSearchParams(location.search); /** ?scene=2&toy=clown : straight to scene two */
 	function begin() { if (jump.get('scene') === '2' && two) { wake(); document.body.classList.add('begun'); chosen.n = ORDER.flat().includes(jump.get('toy')) ? jump.get('toy') : 'elephant'; T.i = BEATS.findIndex((b) => b.id === 'dark2') - 1; next(); return; } wake(); document.body.classList.add('begun'); live.open = 0; next(); }
 	sound.onKnock = (k) => { T.shake = 1; T.state.kn = k; };

@@ -54,7 +54,7 @@ const lens = new ShaderPass(new ShaderMaterial({
 			c = clamp(c, 0., 1.); c += (c * c * (3. - 2. * c) - c) * .40;                   // the film's contrast
 			 float l = dot(c, vec3(.299, .587, .114)); c = l + (c - l) * mix(.72, 1.02, smoothstep(.02, .30, l)); c += clamp(1. - l * 2.6, 0., 1.) * vec3(-.004, .003, .010);
 			vec2 q = v - .5; c *= 1. - .55 * clamp(q.x * q.x * 1.15 + q.y * q.y * 1.5 - .10, 0., 1.);
-			c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.7, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .022; gl_FragColor = vec4(c * (1. - uDark), 1.);
+			c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.7, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .034; gl_FragColor = vec4(c * (1. - uDark), 1.);
 		}` }));
 composer.addPass(new RenderPass(scene, camera)); if (!Q.has('nobloom')) composer.addPass(bloom); composer.addPass(lens);
 function size() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; renderer.setPixelRatio(PR.now); renderer.setSize(w, h); composer.setPixelRatio(PR.now); composer.setSize(w, h); lens.uniforms.uAsp.value = w / h; lens.uniforms.uPx.value.set(1 / (w * PR.now), 1 / (h * PR.now)); }
@@ -204,7 +204,7 @@ let slow = 0, fast = 0, last = 0; function tune(ms) { slow = ms > 24 ? slow + 1 
 
 const bar = document.getElementById('key'); let shown = 0; manager.onProgress = (_, a, b) => { shown = Math.max(shown, a / Math.max(b, 62)); bar.style.setProperty('--k', Math.min(1, shown)); };
 async function start() {
-	const [env] = await Promise.all([loadReflections(renderer, './lm/env.png'), loadAir('./lm/probes.bin'), house(), people()]); scene.environment = env; air(); if (!LOOK) { story = sceneOne({ things, toys, live, camera, world, TAPS, PHONE, STILL, noor: things.noorFile, props: things.propsFile.scene, texture, aimCamera, canvas: cv, dark: (v) => { things.night = v; }, sun: () => sun }); things.more = Promise.all([gltf.loadAsync(`./models${L}/noor15.glb`), gltf.loadAsync(`./models${L}/props2.glb`)]).then(([a, b]) => { story.second(a, b.scene); }); document.body.classList.add('story'); }
+	const [env] = await Promise.all([loadReflections(renderer, './lm/env.png'), loadAir('./lm/probes.bin'), house(), people()]); scene.environment = env; air(); if (!LOOK) { story = sceneOne({ things, toys, live, camera, world, TAPS, PHONE, STILL, noor: things.noorFile, props: things.propsFile.scene, texture, aimCamera, canvas: cv, dark: (v) => { things.night = v; }, sun: () => sun }); things.more = Promise.all([gltf.loadAsync(`./models${L}/noor15.glb`), gltf.loadAsync(`./models${L}/props2.glb`), gltf.loadAsync(`./models${L}/monkey15.glb`)]).then(([a, b, c]) => { story.second(a, b.scene, c); }); document.body.classList.add('story'); }
 	world.updateMatrixWorld(true); sun = makeSun(renderer, PHONE ? 1536 : 2048); contact = makeContact(renderer); sun.house(things.casters);
 	if (Q.has('hold') || Q.get('scene') === '2') await things.more;
 	act(0, 0); if (story) story.run(0, 0); else go('out', .01); await renderer.compileAsync(scene, camera); things.ready = !0; bar.style.setProperty('--k', 1); document.body.classList.add('ready');
