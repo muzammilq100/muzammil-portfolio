@@ -204,8 +204,9 @@ let slow = 0, fast = 0, last = 0; function tune(ms) { slow = ms > 24 ? slow + 1 
 
 const bar = document.getElementById('key'); let shown = 0; manager.onProgress = (_, a, b) => { shown = Math.max(shown, a / Math.max(b, 62)); bar.style.setProperty('--k', Math.min(1, shown)); };
 async function start() {
-	const [env] = await Promise.all([loadReflections(renderer, './lm/env.png'), loadAir('./lm/probes.bin'), house(), people()]); scene.environment = env; air(); if (!LOOK) { story = sceneOne({ things, toys, live, camera, world, TAPS, PHONE, STILL, noor: things.noorFile, props: things.propsFile.scene, texture, aimCamera, canvas: cv, dark: (v) => { things.night = v; } }); document.body.classList.add('story'); }
+	const [env] = await Promise.all([loadReflections(renderer, './lm/env.png'), loadAir('./lm/probes.bin'), house(), people()]); scene.environment = env; air(); if (!LOOK) { story = sceneOne({ things, toys, live, camera, world, TAPS, PHONE, STILL, noor: things.noorFile, props: things.propsFile.scene, texture, aimCamera, canvas: cv, dark: (v) => { things.night = v; }, sun: () => sun }); things.more = Promise.all([gltf.loadAsync(`./models${L}/noor15.glb`), gltf.loadAsync(`./models${L}/props2.glb`)]).then(([a, b]) => { story.second(a, b.scene); }); document.body.classList.add('story'); }
 	world.updateMatrixWorld(true); sun = makeSun(renderer, PHONE ? 1536 : 2048); contact = makeContact(renderer); sun.house(things.casters);
+	if (Q.has('hold') || Q.get('scene') === '2') await things.more;
 	act(0, 0); if (story) story.run(0, 0); else go('out', .01); await renderer.compileAsync(scene, camera); things.ready = !0; bar.style.setProperty('--k', 1); document.body.classList.add('ready');
 	document.getElementById('begin').addEventListener('click', () => { if (story && story.T.i < 0) { document.getElementById('begin').blur(); story.begin(); } }); document.getElementById('again').addEventListener('click', () => location.reload());
 	if (Q.has('hold')) { things.held = true; return; }

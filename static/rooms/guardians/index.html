@@ -25,7 +25,7 @@
   .bar{position:fixed;left:0;right:0;height:0;background:#000;z-index:2;transition:height 1.8s cubic-bezier(.5,0,.2,1);pointer-events:none}.bar.t{top:0}.bar.b{bottom:0}.begun .bar{height:max(0px,calc((100vh - 100vw/2.2)/2))}
   @media (max-aspect-ratio:1/1){.begun .bar{height:0}#sub{bottom:11vh!important}}
   #sub{position:fixed;left:6vw;right:6vw;bottom:max(9.5vh,calc((100vh - 100vw/2.2)/2 + 3.4vh));z-index:3;text-align:center;font:500 clamp(19px,min(2.5vw,4.2vh),38px)/1.32 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 5px rgba(0,0,0,.95),0 0 18px rgba(0,0,0,.7);opacity:0;transition:opacity .38s;pointer-events:none;text-wrap:balance}
-  #sub.on{opacity:1}#sub.told{font-style:italic}
+  #sub.on{opacity:1}#sub.told{font-style:italic}#sub.friend{font-style:italic;color:#f7dfa8}
   #cue{position:fixed;left:50%;bottom:max(3.2vh,env(safe-area-inset-bottom));z-index:3;width:24px;height:38px;margin-left:-12px;border:2px solid rgba(255,255,255,.8);border-radius:14px;box-sizing:border-box;opacity:0;transition:opacity .6s;pointer-events:none;filter:drop-shadow(0 0 4px #000)}#cue::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:c 1.6s infinite}#cue.on{opacity:.95}@keyframes c{0%{transform:translateY(0);opacity:1}70%,100%{transform:translateY(12px);opacity:0}}
   @media (pointer:coarse){#cue::after{top:auto;bottom:6px;animation-name:u}@keyframes u{0%{transform:translateY(0);opacity:1}70%,100%{transform:translateY(-12px);opacity:0}}}
   #crayon{position:fixed;z-index:3;left:51%;top:24vh;width:min(44vw,760px);transform:rotate(-3.5deg);opacity:0;transition:opacity 1s;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
