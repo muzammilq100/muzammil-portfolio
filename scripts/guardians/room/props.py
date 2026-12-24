@@ -57,10 +57,15 @@ for p in me.polygons:
 bx.name='Matchbox'; me.transform(Matrix.Translation((0,0,Hh/2))); bx.location=(0,0,0)
 # ---- the lock and its key (the key turns about its own length)
 join([lathe('bs',[(0,0),(.112,0),(.112,.05),(.104,.058),(.104,.085),(.092,.098),(.070,.100),(.064,.094),(.030,.094),(.030,.099),(.021,.101),(.021,.06),(0,.06)],(0,0,0),'brass',64,(pi/2,0,0))]+[lathe('sc',[(0,0),(.007,0),(.0075,.002),(.005,.004),(0,.0045)],(cs(a)*.081,-.099,sn(a)*.081),'brass',14,(pi/2,0,0)) for a in np.arange(4)*pi/2+pi/4],'Lock')
-k=furn.key((0,0,0),0,1); bm=bmesh.new(); bm.from_mesh(k.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.x>.40 and v.co.x<.61],context='VERTS'); bm.to_mesh(k.data); bm.free(); k.data.transform(Matrix.Scale(.42,4)@Matrix.Translation((-.33,0,0))); k.data.transform(Matrix.Rotation(pi/2,4,'Z')); k.matrix_world=Matrix(); k.name='Key'   # its length along y, the bow towards us
+import dogkey   # three Dobermans' heads, from the painting; y is the key's length, the dogs face whoever holds it
+mat('ebony',(.0045,.0042,.0045),rough=.13); hs=dogkey.make(None,None); KS=.197
+for q in hs: q.data.materials.clear(); q.data.materials.append(bpy.data.materials['ebony']); q.data.transform(Matrix.Translation((0,-.150,0))@Matrix.Rotation(pi/2,4,'X')@Matrix.Scale(KS,4)@Matrix.Translation((-.045,-.30,0))); [bpy.context.scene.collection.objects.unlink(q) if 0 else None]
+sh=[lathe('sh',[(0,.03),(.0165,.03),(.0165,-.070),(.0200,-.074),(.0200,-.080),(.0165,-.084),(.0180,-.112),(.0300,-.122),(.0300,-.128),(.0220,-.134),(.0260,-.146),(0,-.146)][::-1],(0,0,0),'ebony',36,(-pi/2,0,0))]
+me=sh[0].data; ys=[v.co.y for v in me.vertices]; print('SHAFT',min(ys),max(ys))
+k=join(sh+hs,'Key'); P_=[v.co for v in k.data.vertices]; print('KEY',[round(min(p[i] for p in P_),3) for i in range(3)],[round(max(p[i] for p in P_),3) for i in range(3)])
 # ---- the cupboard: upper doors that open on two shelves
-W2=.81; D2=.53; h=1.98; o=[]; bo=lambda s,p,m='mah',b=.005:o.append(B('w',s,p,m,b))
-bo((W2+.05,D2+.03,.12),(0,.255-.012,.06),b=.010); bo((W2,D2,.90),(0,D2/2,.55)); bo((.036,D2,h-1.0),(-W2/2+.018,D2/2,1.0+(h-1.0)/2)); bo((.036,D2,h-1.0),(W2/2-.018,D2/2,1.0+(h-1.0)/2)); bo((W2,.02,h-1.0),(0,D2-.01,1.0+(h-1.0)/2)); bo((W2,D2,.05),(0,D2/2,h-.025)); bo((W2-.05,D2-.03,.022),(0,D2/2+.012,1.452)); bo((W2-.05,D2-.03,.022),(0,D2/2+.012,1.012))
+W2=1.11; D2=.53; h=2.38; o=[]; bo=lambda s,p,m='mah',b=.005:o.append(B('w',s,p,m,b))
+bo((W2+.05,D2+.03,.12),(0,.255-.012,.06),b=.010); bo((W2,D2,.90),(0,D2/2,.55)); bo((.036,D2,h-1.0),(-W2/2+.018,D2/2,1.0+(h-1.0)/2)); bo((.036,D2,h-1.0),(W2/2-.018,D2/2,1.0+(h-1.0)/2)); bo((W2,.02,h-1.0),(0,D2-.01,1.0+(h-1.0)/2)); bo((W2,D2,.05),(0,D2/2,h-.025)); bo((W2-.05,D2-.03,.022),(0,D2/2+.012,1.452)); bo((W2-.05,D2-.03,.022),(0,D2/2+.012,1.012)); bo((W2-.05,.024,.026),(0,.010,1.424))
 bo((W2+.05,D2+.04,.035),(0,D2/2-.015,h+.01),b=.012); bo((W2+.11,D2+.07,.03),(0,D2/2-.03,h+.042),b=.012); o.append(prism('cr',[(-W2/2-.04,0),(W2/2+.04,0),(W2/2+.02,.03)]+[(t*W2/2,.03+.10*math.cos(t*pi/2)**1.4) for t in np.linspace(.9,-.9,21)]+[(-W2/2-.02,.03)],.03,(0,-.03,h+.055),'mah'))
 bo((W2-.074,.004,h-1.0-.05),(0,D2-.024,1.0+(h-1.0)/2),'paper',0)
 for s_ in(-1,1): bo((.004,D2-.05,h-1.0-.05),(s_*(W2/2-.0385),D2/2,1.0+(h-1.0)/2),'paper',0); o.append(lathe('col',[(0,.44),(.022,.44),(.022,.47),(.014,.48),(.017,.80),(.014,.94),(.022,.95),(.022,.98),(0,.98)],(s_*(W2/2-.012),-.004,0),'mah',16))
@@ -71,13 +76,35 @@ for z in(1.463,1.023):   # a paper frill along each shelf
 for s_ in(-1,1): X=s_*(W2/4-.004); dw=W2/2-.05; bo((dw,.020,.44),(X,-.008,.735)); bo((dw-.09,.014,.32),(X,-.018,.735),b=.007); bo((dw-.14,.012,.27),(X,-.026,.735),b=.010); o.append(furn.knob((s_*.028,-.018,.80),(pi/2,0,0),.013))
 o+=furn.drawer((W2-.08,.24),(0,-.006,.29),0,n=2); join(o,'Cupboard')
 for s_,n in((-1,'L'),(1,'R')):
-    dw=W2/2-.004; X=-s_*dw/2; o=[]; bo((dw,.022,.955),(X,-.011,1.0+.4775+.004)); bo((dw-.10,.014,.80),(X,-.023,1.48),b=.007); bo((dw-.15,.012,.74),(X,-.031,1.48),b=.010); bo((dw-.06,.003,.88),(X,.0012,1.48),'paper',0); o.append(furn.knob((-s_*(dw-.028),-.024,1.40),(pi/2,0,0),.013)); [o.append(lathe('hg',[(0,-.03),(.007,-.03),(.007,.03),(0,.03)],(0,-.006,z),'brass',12)) for z in(1.12,1.84)]; j=join(o,'Cup'+n); j.location=(s_*(W2/2-.002),-.002,0)
+    dw=W2/2-.004; X=-s_*dw/2; o=[]; bo((dw,.022,.918),(X,-.011,1.895)); bo((dw-.10,.014,.79),(X,-.023,1.895),b=.007); bo((dw-.15,.012,.73),(X,-.031,1.895),b=.010); bo((dw-.06,.003,.86),(X,.0012,1.895),'paper',0); o.append(furn.knob((-s_*(dw-.028),-.024,1.70),(pi/2,0,0),.026)); [o.append(lathe('hg',[(0,-.03),(.007,-.03),(.007,.03),(0,.03)],(0,-.006,z),'brass',12)) for z in(1.55,2.16)]; j=join(o,'Cup'+n); j.location=(s_*(W2/2-.002),-.002,0)
+# ---- what the toys stand on, and what hangs over them (z 0 is the shelf)
+mat('tin',(.10,.27,.27),rough=.35); mat('gold',(.80,.52,.16),rough=.32,metal=1) if 0 else mat('gold',(.78,.50,.15),rough=.35); mat('glowb',(1,.62,.25),rough=.5); mat('wire',(.05,.09,.05),rough=.6); SZ=1.463
+def star(n,c,R,sz,ph=0,m='gold',th=.006):
+    P=[(R*(1 if i%2==0 else .46)*math.cos(pi/2+i*pi/n+ph),R*(1 if i%2==0 else .46)*math.sin(pi/2+i*pi/n+ph)) for i in range(2*n)]; return prism('st',P,th,c,m,bev=.0012)
+o=[]; bk=lambda s,x,y,z,rz,m:[B('bk',s,(x,y,z+s[2]/2),m,.004),B('pg',(s[0]-.012,s[1]-.010,s[2]-.012),(x+.007*math.cos(rz),y+.007*math.sin(rz),z+s[2]/2),'cream1',.001)]
+def book_(s,x,y,z,rz,m):
+    q=bk(s,0,0,0,0,m); q[0].data.transform(Matrix()); 
+    for w in q: w.data.transform(Matrix.Translation(w.location)); w.location=(0,0,0); w.data.transform(Matrix.Translation((x,y,z))@Matrix.Rotation(rz,4,'Z'))
+    lids=[B('ld',(s[0]+.010,s[1]+.010,.006),(0,0,h_),m,.0015) for h_ in(.003,s[2]-.003)]
+    for w in lids: w.data.transform(Matrix.Translation(w.location)); w.location=(0,0,0); w.data.transform(Matrix.Translation((x,y,z))@Matrix.Rotation(rz,4,'Z'))
+    o.extend(q+lids)
+book_((.190,.150,.055),-.395,.245,SZ,-.55,'red'); book_((.178,.140,.050),-.396,.248,SZ+.0585,-.78,'ochre')          # under the storybook
+b=lathe('tn',[(0,0),(.088,0),(.090,.003),(.090,.062),(.093,.064),(.093,.080),(.090,.083),(0,.083)],(.082,.285,SZ),'tin',72); o.append(b); o+=[lathe('tr',[(.0895,z-.003),(.0915,z),(.0895,z+.003)],(.082,.285,SZ),'gold',72) for z in(.012,.054)]   # a round tin for the clown
+book_((.180,.190,.030),.285,.185,SZ,.02,'linen')
+for x,y,z,rz,m in((.455,.330,0,.2,'red'),(.462,.262,0,-.25,'ochre'),(.456,.300,.0565,.5,'tin')): q=B('kb',(.056,.056,.056),(0,0,0),m,.005); q.data.transform(Matrix.Translation((x,y,SZ+z+.0285))@Matrix.Rotation(rz,4,'Z')); o.append(q)   # three wooden blocks
+join(o,'Dress')
+o=[]; bo((.86,.285,.200),(.0,.3475,SZ+.100),'red',.006); bo((.875,.300,.012),(.0,.3475,SZ+.200-.006),'cream',.003); join(o,'Step')   # for a narrow screen the toys stand in two rows
+o=[]; # fairy lights along the front of the top, and paper stars on threads
+Px=np.linspace(-.505,.505,85); sag=lambda x:SZ+.640-.040*(1-(((x+.505)/1.01*4)%1*2-1)**2); wy=.420; o.append(tube('wr',[(x,wy,sag(x)) for x in Px],.0016,'wire',5)); bulbs=[]
+for i in range(19): x=-.480+i*.960/18; z=sag(x); o.append(lathe('cap',[(0,.0),(.0035,.0),(.0035,-.007),(0,-.007)],(x,wy,z),'wire',8)); bulbs.append(lathe('bb',[(0,-.006),(.0042,-.0085),(.0058,-.0125),(.0046,-.0185),(.0015,-.0235),(0,-.0245)],(x,wy,z),'glowb',12))
+for x,y,L_,R,ph in((-.270,.455,.330,.034,.1),(.225,.46,.300,.042,-.12),(.450,.455,.390,.026,.2),(-.030,.465,.250,.026,-.2),(-.450,.46,.240,.030,.15),(.340,.465,.235,.022,.2)): zt_=SZ+.866; o.append(tube('th',[(x,y,zt_),(x,y,zt_-L_+R)],.0006,'cream1',4)); o.append(star(5,(x,y,zt_-L_),R,1,ph))
+join(o,'Garland'); join(bulbs,'Bulbs')
 o=[]; r=random.Random(6)
-for i,(x,w) in enumerate(((-.22,.26),(.12,.30))):
-    for k_ in range(4): o.append(B('li',(w-r.random()*.02,.26,.030),(x+r.uniform(-.006,.006),.25,1.023+.017+k_*.031),('linen','cream','red','linen')[k_] if i else ('cream','linen','ochre','linen')[k_],.012,seg=3))
+for i,(x,w) in enumerate(((-.34,.28),(.02,.30),(.36,.24))):
+    for k_ in range(4): o.append(B('li',(w-r.random()*.02,.26,.030),(x+r.uniform(-.006,.006),.25,1.023+.017+k_*.031),('linen','cream','red','linen')[(k_+i)%4] if i else ('cream','linen','ochre','linen')[k_],.012,seg=3))
 join(o,'Linen')
 for ob in bpy.data.objects:
     for p in ob.data.polygons: p.use_smooth=True
-    ob.data.set_sharp_from_angle(angle=math.radians(40)); ob.data.calc_loop_triangles(); print(ob.name,len(ob.data.loop_triangles),[m.name for m in ob.data.materials])
+    ob.data.set_sharp_from_angle(angle=math.radians(62 if ob.name=='Key' else 40)); ob.data.calc_loop_triangles(); print(ob.name,len(ob.data.loop_triangles),[m.name for m in ob.data.materials])
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath='/home/claude/w/web/raw/props.glb',use_selection=True,export_animations=False,export_image_format='NONE')
 bpy.ops.wm.save_as_mainfile(filepath='/home/claude/w/room/props.blend')

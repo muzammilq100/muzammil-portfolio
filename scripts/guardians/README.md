@@ -25,5 +25,13 @@ each up, down or to another colour without baking again.
 
 `src/guardians/scene1.js` holds the whole scene in order (the list `BEATS`: words, timings, cameras, how much scrolling each part takes),
 `sound.js` the tune and every sound, `crayon.js` the child's writing. Noor's poses and faces: `act.py`. Cake, match, lock and key, cupboard, clock: `room/props.py`.
-`?look` opens the room without the story. `film.py out/ 960 540 x cake:7 choose:1` photographs moments; `play.py laptop|phone` plays it through.
+`?look` opens the room without the story. `film.py out/ 960 540 x cake:7 choose:1` photographs moments; `play.py laptop|phone <toy>` plays it through.
 The light is not baked again for scene one (cupboard, cake and key are lit live); that waits until all scenes are approved.
+
+## The hand and the playing
+
+The visitor's hand is the scanned hand of The Hardest Gift. `hand/solve*.py` find finger bends for every width of pinch (`src/guardians/grips.json`),
+`hand/sleeve.py` and `hand.mjs` give it a cuff. In the code a hold is `hold(at, axis, aim, elbow, width)`: where, thumb to finger, the way the finger ends point, the way back to the elbow.
+`touch.py 'lite&wide' <toy> play:0..1/16` measures whether the hand, a toy or Noor passes through anything, and how near things are to the camera (`lite` alone: the phone's two shelves).
+With `--dump` it writes the moment to a file, and `hand/search.py` tries thousands of holds there and names those that touch nothing.
+The key is three Dobermans traced from the painting (`room/dogkey.py`). Jointed clown and monkey: `toys/rig2.py`; the book with figures that stand up: `toys/booktex.py`, `toys/book2.py`; the train: `toys/train2.py`.

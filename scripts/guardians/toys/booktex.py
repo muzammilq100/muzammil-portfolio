@@ -76,17 +76,45 @@ def finish(s,border=13,seed=1):
     a=arr(s); p=border+4; a=cv2.copyMakeBorder(a,p,2,p,p,cv2.BORDER_CONSTANT,value=0); m=(a[...,3]>.5).astype(np.uint8); d=cv2.dilate(m,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*border+1,)*2)); al=cv2.GaussianBlur(d.astype(np.float32),(0,0),1.1); h,w=al.shape
     r=np.random.default_rng(seed); g=cv2.GaussianBlur(r.normal(0,1,(h,w)).astype(np.float32),(0,0),1.2)*.05+cv2.resize(r.normal(0,1,(h//40+2,w//40+2)).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)*.035
     base=np.array([.72,.84,.90],np.float32); rgb=a[...,:3]*a[...,3:]+base*(1-a[...,3:]); rgb=rgb*(1+g[...,None]); rgb=rgb*.94+np.array([.015,.03,.045],np.float32); return np.dstack([np.clip(rgb,0,1),np.clip(al*1.6-.3,0,1)])
+TXT={'L':('','Two friends','went walking','in the wood.'),'L2':('','A bear came.','','One of them','climbed a tree.'),'L3':('The other','lay very still.','','The bear sniffed her','and went away.')}
 def page(kind):
     s,c=S(620,820); col(c,'ead9b8'); c.paint(); col(c,'b08a50',.8); c.set_line_width(5); c.rectangle(34,34,552,752); c.stroke(); c.set_line_width(2); c.rectangle(46,46,528,728); c.stroke()
-    if kind=='L':
+    if kind in TXT:
         c.select_font_face('DejaVu Serif',C.FONT_SLANT_NORMAL,C.FONT_WEIGHT_NORMAL); col(c,'3b2a1c')
-        for i,t in enumerate(('Two friends were','walking in the wood','when they met a bear.','','One climbed a tree.','','The other lay down','and held her breath.')): c.set_font_size(40); w=c.text_extents(t)[2]; c.move_to(310-w/2,210+i*62); c.show_text(t)
+        for i,t in enumerate(TXT[kind]): c.set_font_size(44); w=c.text_extents(t)[2]; c.move_to(310-w/2,210+i*62); c.show_text(t)
         leaves(c,310,120,150,16,('547a45','7a9a53','c08a3a'),60,10); leaves(c,310,715,150,16,('547a45','7a9a53','c08a3a'),60,10)
     else: blob(c,[(60,760),(60,560),(200,530),(400,560),(560,520),(560,760)],'8fa36a',a=.8); leaves(c,310,680,250,70,('6b8f4f','83a45a','a4b56f'),200,12)
     a=arr(s)[...,:3]; r=np.random.default_rng(3); g=cv2.resize(r.normal(0,1,(22,17)).astype(np.float32),(620,820),interpolation=cv2.INTER_CUBIC)*.014; a=a*(1+g[...,None]); yy,xx=np.mgrid[0:820,0:620]; e=np.minimum(np.minimum(xx,619-xx),np.minimum(yy,819-yy)); a*=(1-.22*np.exp(-e/26))[...,None]; return np.dstack([np.clip(a,0,1),np.ones((820,620),np.float32)])
+def walk():
+    """the two friends, hand in hand, before anything has happened"""
+    s,c=S(480,440); c.scale(.80,.80)
+    stroke(c,[(60,536),(300,528),(540,536)],'4f7543',22)
+    for x,top,hair,stripe,girl in((180,'d4a03c','5b3320',None,1),(410,'b8472f','2a1a14','e2c58d',0)):
+        f=1 if girl else -1
+        stroke(c,[(x-16,380),(x-30*f,450),(x-40*f,512)],'2f3f5c',34); stroke(c,[(x+16,380),(x+26*f,450),(x+18*f,516)],'3c4a63',34); ell(c,x-50*f+8,520,24,13,'3a231a'); ell(c,x+22*f+6,524,24,13,'3a231a')
+        stroke(c,[(x-44*f,262),(x-78*f,310),(x-86*f,352)],top,28); ell(c,x-87*f,362,14,14,'e0b08c')
+        blob(c,[(x-48,236),(x+48,236),(x+58,330),(x+52,396),(x-52,396),(x-58,330)],top)
+        if stripe: [stroke(c,[(x-50,y),(x,y+8),(x+50,y)],stripe,7,.85) for y in(272,306,340,372)]
+        stroke(c,[(x+44*f,262),(x+72*f,310),(295,344)],top,28); ell(c,295,350,17,16,'e0b08c')
+        if girl: blob(c,[(x-74,150),(x-60,86),(x,60),(x+62,88),(x+76,160),(x+70,232),(x+20,236),(x-40,238),(x-72,222)],hair)
+        ell(c,x,160,60,60,'e0b08c' if girl else 'd9a27c')
+        blob(c,[(x-62,160),(x-60,104),(x-22,80),(x+30,80),(x+60,106),(x+63,160),(x+40,126),(x,118),(x-40,126)],hair)
+        for e in(-22,22): ell(c,x+e+6,168,7,9,'20140f'); ell(c,x+e+8,165,2.4,2.4,'ffffff'); ell(c,x+e*1.7+4,188,11,8,'d97f63',0,.5)
+        stroke(c,[(x-12,194),(x+6,204),(x+24,194)],'7a2f26',6)
+    for i in range(120): x=R.uniform(50,550); h=R.uniform(16,34); stroke(c,[(x,540),(x+R.uniform(-9,9),540-h)],R.choice(('35553a','4f7543','6b8f4f','83a45a')),R.uniform(3,5),.95)
+    return s
+def front():
+    s,c=S(620,840); col(c,'5b1c1c'); c.paint(); col(c,'d0a350'); c.set_line_width(8); c.rectangle(30,30,560,780); c.stroke(); c.set_line_width(3); c.rectangle(48,48,524,744); c.stroke()
+    c.save(); c.translate(128,360); c.scale(.36,.36); G='d0a350'
+    blob(c,[(180,400),(240,270),(360,190),(520,170),(680,130),(820,170),(910,290),(920,440),(930,690),(796,690),(780,520),(500,530),(500,690),(372,690),(330,530),(250,600),(170,620),(90,560),(110,420)],G); ell(c,210,352,38,36,G); ell(c,306,356,38,36,G); c.restore()
+    for x in(130,490):
+        c.set_line_width(12); stroke(c,[(x,640),(x,500)],G,9); [ell(c,x+dx,500+dy,34,30,G) for dx,dy in((0,-30),(-24,0),(24,0))]
+    c.select_font_face('DejaVu Serif',C.FONT_SLANT_NORMAL,C.FONT_WEIGHT_BOLD); col(c,G)
+    for t,y,z in(('The Two Friends',170,54),('and the Bear',240,54)): c.set_font_size(z); w=c.text_extents(t)[2]; c.move_to(310-w/2,y); c.show_text(t)
+    a=arr(s)[...,:3]; r=np.random.default_rng(6); a*=1+cv2.GaussianBlur(r.normal(0,1,(840,620)).astype(np.float32),(0,0),1)[...,None]*.12; return np.dstack([np.clip(a,0,1),np.ones((840,620),np.float32)])
 def cover():
     s,c=S(620,420); col(c,'5b1c1c'); c.paint(); col(c,'c79a4a'); c.set_line_width(7); c.rectangle(26,26,568,368); c.stroke(); a=arr(s)[...,:3]; r=np.random.default_rng(5); a*=1+cv2.GaussianBlur(r.normal(0,1,(420,620)).astype(np.float32),(0,0),1)[...,None]*.12; return np.dstack([np.clip(a,0,1),np.ones((420,620),np.float32)])
-W=2560; H=2560; A=np.zeros((H,W,4),np.float32); A[...,:3]=(.72,.84,.90); P={}
-for n,im,x,y in (('forest',finish(forest()),0,0),('tree',finish(tree(),seed=2),1560,0),('bear',finish(bear(),seed=3),0,800),('lying',finish(lying(),seed=4),0,1560),('pageL',page('L'),1160,1300),('pageR',page('R'),1800,1300),('cover',cover(),0,2000)):
+W=2560; H=3000; A=np.zeros((H,W,4),np.float32); A[...,:3]=(.72,.84,.90); P={}
+for n,im,x,y in (('forest',finish(forest()),0,0),('tree',finish(tree(),seed=2),1560,0),('bear',finish(bear(),seed=3),0,800),('lying',finish(lying(),seed=4),0,1560),('pageL',page('L'),1160,1300),('pageR',page('R'),1800,1300),('cover',cover(),0,2000),('walk',finish(walk(),9,5),1043,810),('pageL2',page('L2'),640,2136),('pageL3',page('L3'),1270,2136),('front',front(),1900,2136)):
     h,w=im.shape[:2]; print(n,x,y,w,h); assert x+w<=W and y+h<=H; A[y:y+h,x:x+w]=im; P[n]=(x/W,1-(y+h)/H,(x+w)/W,1-y/H,w,h)
-cv2.imwrite('book.png',(A*255).astype(np.uint8)); import json; json.dump(P,open('book.json','w')); v=A[...,:3]*A[...,3:]+.45*(1-A[...,3:]); cv2.imwrite('book_v.jpg',cv2.resize((v*255).astype(np.uint8),(1280,1280),interpolation=cv2.INTER_AREA))
+cv2.imwrite('book.png',(A*255).astype(np.uint8)); import json; json.dump(P,open('book.json','w')); v=A[...,:3]*A[...,3:]+.45*(1-A[...,3:]); cv2.imwrite('book_v.jpg',cv2.resize((v*255).astype(np.uint8),(1280,1500),interpolation=cv2.INTER_AREA))

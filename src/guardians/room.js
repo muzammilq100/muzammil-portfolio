@@ -15,6 +15,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { sceneOne } from './scene1.js';
+import { playThings } from './toys.js';
 import { U, SUN, baked, lit, makeSun, makeContact, loadAir, loadReflections } from './light.js';
 
 const Q = new URLSearchParams(location.search), PHONE = matchMedia('(pointer: coarse)').matches || innerWidth < 820 || Q.has('lite'), L = PHONE ? '_l' : '', TAPS = PHONE ? 12 : 16, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -134,14 +135,14 @@ function air() {
 const mixers = [], toys = {};
 function join(o, gain) { o.traverse((c) => { if (!c.isMesh) return; c.layers.enable(1); c.frustumCulled = false; const m = c.material; if (m.map) m.map.anisotropy = 8; m.envMapIntensity = 1; lit(m, TAPS, gain); }); return o; }
 async function people() {
-	const get = (n) => gltf.loadAsync(`./models${L}/${n}.glb`), [noor, el, clown, monkey, train, book, props] = await Promise.all(['noor', 'elephant', 'clown', 'monkey', 'train', 'book', 'props'].map(get)); things.noorFile = noor; things.propsFile = props; for (const n of ['pineapple', 'matchbox']) texture(n); await Promise.all(Object.values(texs));
+	const get = (n) => gltf.loadAsync(`./models${L}/${n}.glb`), [noor, el, clown, monkey, train, book, props, hand] = await Promise.all(['noor', 'elephant', 'clown', 'monkey', 'train', 'book', 'props', 'hand'].map(get)); things.noorFile = noor; things.handFile = hand; things.propsFile = props; for (const n of ['pineapple', 'matchbox']) texture(n); await Promise.all(Object.values(texs));
 	const put = (name, o, x, y, z, turn, tip = 0, s = 1) => { const g = new Group(); g.add(o); g.position.copy(V(x, y, z)); g.rotation.set(tip, turn, 0, 'YXZ'); g.scale.setScalar(s); world.add(join(g)); toys[name] = g; return g; };
 	put('elephant', el.scene, .62, 1.62, .0125, -.55, 0, .148); const mx = new AnimationMixer(el.scene); mixers.push(mx); toys.elephant.userData.clips = Object.fromEntries(el.animations.map((c) => [c.name, mx.clipAction(c)])); toys.elephant.userData.mx = mx;
 	put('clown', clown.scene, -.36, 2.60, .0, .12, -.11); put('monkey', monkey.scene, 1.00, 1.86, .012, -.45);
 	put('book', book.scene, .28, 2.10, .012, .12);
-	const t = new Group(), part = (n) => train.scene.children.find((o) => o.name.startsWith(n)), eng = part('Engine'), car = part('Carriage'), car2 = car.clone(true); eng.position.x = 0; car.position.x = -.135; car2.position.x = -.262; t.add(eng, car, car2); put('train', t, 1.42, .74, .0, 2.75, 0, 1.12);
+	const t = new Group(), part = (n) => train.scene.children.find((o) => o.name.startsWith(n)), eng = part('Engine'), car = part('Carriage'), car2 = car.clone(true); eng.position.x = 0; car.position.x = -.135; car2.position.x = -.262; t.add(eng, car, car2); things.train = [eng, car, car2]; put('train', t, 1.42, .74, .0, 2.75, 0, 1.12);
 	t.traverse((o) => { if (o.isMesh) { o.material.roughness = .32; o.material.side = DoubleSide; } }); toys.train.userData.wheels = []; t.traverse((o) => /Wheel/.test(o.name) && !o.isMesh ? toys.train.userData.wheels.push(o) : /Wheel/.test(o.name) && !/Wheel/.test(o.parent.name) && toys.train.userData.wheels.push(o));
-	things.pops = ['PopForest', 'PopTree', 'PopBear', 'PopLying'].map((n) => book.scene.getObjectByName(n)); book.scene.traverse((o) => { if (o.isMesh) { o.material.alphaTest = .5; o.material.transparent = false; o.material.side = DoubleSide; o.material.depthWrite = true; } });
+	things.book = book.scene; book.scene.traverse((o) => { if (o.isMesh) { o.material.alphaTest = .5; o.material.transparent = false; o.material.side = DoubleSide; o.material.depthWrite = true; } });
 }
 
 // ------------------------------------------------------------------ what a touch does
@@ -186,7 +187,7 @@ function act(dt, t) {
 	if (L_.drumAt) { const c = toys.elephant.userData.clips; L_.drum += dt; if (L_.drum > L_.drumAt[0] && L_.drum < L_.drumAt[1] && !c.Drum.isRunning()) { toys.elephant.userData.mx.stopAllAction(); c.Drum.reset().setLoop(LoopRepeat, Infinity).play(); } if (L_.drum > L_.drumAt[1] && !L_.rd) { L_.rd = 1; toys.elephant.userData.mx.stopAllAction(); const r = c.RunDown.reset(); r.setLoop(LoopOnce, 1); r.clampWhenFinished = true; r.play(); } if (L_.drum > L_.drumAt[2]) { L_.drumAt = null; L_.rd = 0; } }
 	for (const m of mixers) m.update(dt);
 	if (L_.train > 0) { L_.train -= dt; const g = toys.train, u = 1 - Math.max(L_.train, 0) / 5, s = Math.sin(u * Math.PI) * .30, d = s - (g.userData.s || 0); g.userData.s = s; g.position.copy(V(1.42, .74, 0)).addScaledVector(tmp.set(Math.cos(2.75), 0, -Math.sin(2.75)), s); for (const q of g.userData.wheels) q.rotation.z -= d / .017; }
-	L_.book = damp(L_.book, L_.tbook, 3.2, dt); if (things.pops) things.pops.forEach((p, i) => { const k = clamp(L_.book * 1.45 - i * .12, 0, 1); p.rotation.x = (1 - ease(k)) * -1.52; });
+	L_.book = damp(L_.book, L_.tbook, 3.2, dt); if (LOOK && things.shelf) things.shelf.book(L_.book, 0);
 	for (const n of ['clown', 'monkey']) if (L_.hop[n] > 0) { L_.hop[n] = Math.max(0, L_.hop[n] - dt / 1.1); const k = L_.hop[n], s = Math.sin(k * 22) * k * .10; toys[n].rotation.z = s; toys[n].scale.set(1 + Math.abs(s) * .25, 1 - Math.abs(s) * .35, 1 + Math.abs(s) * .25); }
 }
 let story = null;

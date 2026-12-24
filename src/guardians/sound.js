@@ -1,7 +1,7 @@
 /*
  * WHAT IS HEARD
  * -------------
- * Everything is made here, no recordings. The tune is a small waltz for a music
+ * Everything is made here, except Noor's laugh (three short recordings, see credits). The tune is a small waltz for a music
  * box: each phrase of the chime ends on a held note, and three soft knocks answer
  * it. Turn the chime down and only the knocking is left: the same three beats, at
  * the same speed, come from the door.
@@ -13,7 +13,7 @@ const D5 = 74, E5 = 76, F5s = 78, G5 = 79, A5 = 81, B5 = 83, C6 = 84, D6 = 86, C
 const TUNE = [[[0, D5], [1, G5], [2, B5]], [[0, A5], [2, G5]], [[0, E5], [1, G5], [2, C6]], [[0, B5]], [[0, D6], [1, B5], [2, G5]], [[0, A5], [1.5, B5], [2, A5]], [[0, F5s], [1, A5], [2, D5]], [[0, G5]], [[0, E5], [1, G5], [2, B5]], [[0, A5], [2, F5s]], [[0, C5], [1, E5], [2, G5]], [[0, F5s]], [[0, D5], [1, G5], [2, B5]], [[0, C6], [1, E5b], [2, A5]], [[0, B5], [1, A5], [2, F5s]], [[0, G5]]];
 const LOW = [[55, 62, 59], [50, 57, 62], [48, 55, 64], [55, 0, 0], [55, 62, 59], [50, 57, 62], [50, 57, 60], [55, 0, 0], [52, 59, 55], [50, 57, 62], [48, 55, 52], [50, 0, 0], [55, 62, 59], [48, 55, 63], [50, 57, 60], [55, 0, 0]];
 export const sound = S;
-let noise = null;
+let noise = null; const laughs = [];
 export function wake() {
 	if (ac) { ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); ac.resume();
 	out = ac.createGain(); out.gain.value = .9; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 6; out.connect(lim).connect(ac.destination);
@@ -24,6 +24,7 @@ export function wake() {
 	chime = bus(0, 1.1); soft = bus(0, .5); sfx = bus(1, .5); room = bus(0, .1);
 	// the fire, and the air of the room
 	const f = ac.createBufferSource(); f.buffer = noise; f.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; const g = ac.createGain(); g.gain.value = .05; f.connect(lp).connect(g).connect(room); f.start();
+	for (const i of [1, 2, 3]) fetch(`./snd/giggle${i}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((b) => { laughs[i - 1] = b; }).catch(() => {});
 	setInterval(tick, 60); document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
 }
 export const level = (which, v, secs = 1) => { if (!ac) return; const g = { chime, soft, room, all: out }[which].gain; g.cancelScheduledValues(ac.currentTime); g.setTargetAtTime(v, ac.currentTime, secs / 3); };
@@ -61,5 +62,18 @@ export const fx = new Proxy({
 	clap() { const t = now(); hiss(t, .20, .03, sfx, 'bandpass', rnd(1500, 1900), 1.5); tone(rnd(2100, 2300), t, .04, .05, sfx); },
 	tick(v = .2) { const t = now(); hiss(t, v, .012, sfx, 'bandpass', 3100, 5); tone(1650, t, v * .35, .03, sfx); },
 	latch() { const t = now(); hiss(t, .3, .02, sfx, 'bandpass', 1700, 3); tone(320, t, .16, .06, sfx, 'triangle'); },
+	giggle(i = 0, v = .75) { const b = laughs[i % 3]; if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rnd(.97, 1.05); g.gain.value = v; s.connect(g).connect(sfx); s.start(); },
+	/** somebody walks away from the door: each step a little farther */
+	leave(n = 7, gap = .74) { for (let i = 0; i < n; i++) { const t = now() + .1 + i * gap * (1 + i * .015), k = 1 - i / n, v = .62 * k ** 1.5; tone(74 - i * 2, t, v, .20, sfx, 'sine', 46); hiss(t, v * .28, .06, sfx, 'lowpass', 520 - i * 45, .8); hiss(t + .11, v * .10, .05, sfx, 'bandpass', 700 - i * 60, 1.2); if (i % 3 === 1) hiss(t + .05, v * .10, .12, sfx, 'bandpass', 420, 12); } },
+	boing(v = .10, up = 1) { const t = now(), o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(190 * up, t); o.frequency.exponentialRampToValueAtTime(430 * up, t + .22); l.frequency.value = 17; lg.gain.setValueAtTime(46, t); lg.gain.linearRampToValueAtTime(4, t + .4); l.connect(lg).connect(o.frequency); env(g, t, .006, v, .42); o.connect(g).connect(sfx); o.start(t); l.start(t); o.stop(t + .5); l.stop(t + .5); },
+	squeak(v = .10) { const t = now(); tone(rnd(1050, 1250), t, v, .11, sfx, 'triangle', 1900); tone(rnd(1500, 1700), t + .13, v * .8, .10, sfx, 'triangle', 980); },
+	cloth(v = .10) { hiss(now(), v, .16, sfx, 'bandpass', rnd(800, 1300), .7, .04); }, pat(v = .16) { const t = now(); tone(118, t, v, .08, sfx, 'sine', 80); hiss(t, v * .5, .05, sfx, 'lowpass', 900, .7); },
+	setdown(v = .22) { const t = now(); tone(196, t, v, .07, sfx, 'triangle', 130); hiss(t, v * .8, .03, sfx, 'bandpass', 900, 1.5); },
+	ratchet() { const t = now(); hiss(t, .15, .012, sfx, 'bandpass', rnd(3000, 3600), 6); tone(rnd(1300, 1500), t, .03, .02, sfx, 'triangle'); },
+	drum(k = 0, v = .5) { const t = now(); tone(k ? 246 : 196, t, v * .8, .11, sfx, 'triangle', k ? 190 : 140); hiss(t, v * .75, .09, sfx, 'bandpass', 1900, .6); hiss(t, v * .5, .02, sfx, 'highpass', 4200); tone(96, t, v * .5, .14, sfx, 'sine', 70); },
+	gears(d = .3, v = .05) { const t = now(); for (let x = 0; x < d; x += .035) hiss(t + x, v * rnd(.5, 1), .010, sfx, 'bandpass', rnd(2500, 3300), 7); },
+	whistle(v = .11) { const t = now(); for (const [a, d] of [[0, .16], [.24, .42]]) { for (const f of [932, 1175, 1397]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f * .96, t + a); o.frequency.linearRampToValueAtTime(f, t + a + .05); g.gain.setValueAtTime(0, t + a); g.gain.linearRampToValueAtTime(v * .4, t + a + .03); g.gain.setValueAtTime(v * .4, t + a + d); g.gain.linearRampToValueAtTime(0, t + a + d + .08); o.connect(g).connect(sfx); o.start(t + a); o.stop(t + a + d + .1); } hiss(t + a, v * .5, d, sfx, 'bandpass', 2400, 1.5, .03); } },
+	chuff(v = .2, k = 0) { const t = now(); hiss(t, v, .13, sfx, 'bandpass', k ? 760 : 1050, .8, .008, 420); tone(k ? 92 : 104, t, v * .5, .09, sfx, 'sine', 70); },
+	page() { const t = now(); hiss(t, .15, .34, sfx, 'bandpass', 1500, .7, .12, 3600); hiss(t + .30, .13, .07, sfx, 'lowpass', 1400, .7); }, popup() { const t = now(); hiss(t, .10, .22, sfx, 'bandpass', 2300, 1, .05, 1100); tone(330, t + .16, .05, .06, sfx, 'triangle', 240); },
 	pick() { const t = now(); tone(hz(G5), t, .08, .9, sfx); tone(hz(D6), t + .09, .06, 1.1, sfx); }, hover() { tone(hz(B5), now(), .025, .25, sfx); }, hug() { hiss(now(), .10, .25, sfx, 'lowpass', 1100, .6, .06); }
 }, { get: (o, k) => (...a) => { if (ac && ac.state === 'running') o[k](...a); } });

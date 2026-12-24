@@ -65,7 +65,7 @@ SD=Vector((1,.10,.42)).normalized(); SC=np.array([1,.60,.28])*23/math.pi; OUTV=(
 for o in D.objects:
     if o.type=='MESH' and o['at']!='E': M_=o.matrix_world; vv+=[M_@v.co for v in o.data.vertices]; ff+=[tuple(b0+i for i in p.vertices) for p in o.data.polygons]; b0+=len(o.data.vertices)
 BV=BVHTree.FromPolygons(vv,ff)
-GONE=('Wardrobe','Cake','CakeStand','Paper1','Paper2','Paper3','Teacup','DeskBooks','Keyhole','WindingKey')   # (scene one brings its own: room/props.py)
+GONE=('Wardrobe','Cake','CakeStand','Paper1','Paper2','Paper3','Teacup','DeskBooks','Keyhole','WindingKey','PencilJar','Globe','GlobeStand','HatBox','HatBoxBand','Suitcase')   # (scene one brings its own: room/props.py)
 for o in sorted(D.objects,key=lambda o:o.name):
     if o.type!='MESH' or o.name in GONE: continue
     me=o.data; me.calc_loop_triangles(); nt=len(me.loop_triangles); lt=np.empty(nt*3,np.int32); me.loop_triangles.foreach_get('loops',lt); mt=np.empty(nt,np.int32); me.loop_triangles.foreach_get('material_index',mt); nl=len(me.loops); vi=np.empty(nl,np.int32); me.loops.foreach_get('vertex_index',vi); co=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3)
