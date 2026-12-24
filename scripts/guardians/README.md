@@ -35,3 +35,6 @@ The visitor's hand is the scanned hand of The Hardest Gift. `hand/solve*.py` fin
 `touch.py 'lite&wide' <toy> play:0..1/16` measures whether the hand, a toy or Noor passes through anything, and how near things are to the camera (`lite` alone: the phone's two shelves).
 With `--dump` it writes the moment to a file, and `hand/search.py` tries thousands of holds there and names those that touch nothing.
 The key is three Dobermans traced from the painting (`room/dogkey.py`). Jointed clown and monkey: `toys/rig2.py`; the book with figures that stand up: `toys/booktex.py`, `toys/book2.py`; the train: `toys/train2.py`.
+
+## Scene two (fifteen)
+`src/guardians/scene2.js`. Open it straight away with `?scene=2&toy=clown|elephant|train|monkey|book`. Noor at fifteen: `dec.py 15` → `hair.py` (no cap, only the band) → `rig15.py` → `act15.py export`. Candles, charcoal, sketchbook, computer, books: `room2/props2.py`. The charcoal drawings are made from the painting and from pictures of the room itself: `room2/charcoal.py`. The light is not baked again: the baked shadows are scene one's.
