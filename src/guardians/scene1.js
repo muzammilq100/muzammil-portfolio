@@ -313,7 +313,7 @@ export function sceneOne(ctx) {
 	function next() { const b = beat(); if (b && b.off) b.off(); T.i = Math.min(T.i + 1, BEATS.length - 1); T.t = T.p = T.target = 0; T.idle = 0; T.hold = 0; T.from = [cam.p.clone(), cam.a.clone(), cam.mm, cam.n]; cue.classList.remove('on'); const n = beat(); document.body.dataset.beat = n.id; if (n.on) n.on(); }
 	// scene two: made when its files are here, and put in before the end
 	let two = null; const inner = () => ({ ctx, T, P, H, H2, S_, things, toys, live, world, camera, TAPS, STILL, texture, glide, fly, hold, off, handOn, keys, way, between, turnX, turnY, turnZ, CM, onKey, turnKey, once, lines, say, spot, mood, feet, Pl, PLAY, SIZE, GRIP, chosen, groundAt, tall, cam, pinchCrayon, LIE, lieAt, KEYEND, BACKLASH, STROKE, TURNS, TWIST, H0, H1, me, red, SIT, ease, next, beat, BufferAttribute, sun: ctx.sun });
-	function second(file15, props2, ape) { two = sceneTwo(inner(), file15, props2, ape); const i = BEATS.findIndex((b) => b.id === 'over'); BEATS.splice(i, 1, ...two.beats); return two; }
+	function second(file15, props2, grown) { two = sceneTwo(inner(), file15, props2, grown); const i = BEATS.findIndex((b) => b.id === 'over'); BEATS.splice(i, 1, ...two.beats); return two; }
 	const jump = new URLSearchParams(location.search); /** ?scene=2&toy=clown : straight to scene two */
 	function begin() { if (jump.get('scene') === '2' && two) { wake(); document.body.classList.add('begun'); chosen.n = ORDER.flat().includes(jump.get('toy')) ? jump.get('toy') : 'elephant'; T.i = BEATS.findIndex((b) => b.id === 'dark2') - 1; next(); return; } wake(); document.body.classList.add('begun'); live.open = 0; next(); }
 	sound.onKnock = (k) => { T.shake = 1; T.state.kn = k; };
