@@ -1,0 +1,92 @@
+import cairocffi as C,numpy as np,cv2,math,random
+R=random.Random(4)
+def S(w,h): s=C.ImageSurface(C.FORMAT_ARGB32,w,h); c=C.Context(s); c.set_line_cap(C.LINE_CAP_ROUND); c.set_line_join(C.LINE_JOIN_ROUND); return s,c
+def arr(s): s.flush(); a=np.frombuffer(s.get_data(),np.uint8).reshape(s.get_height(),s.get_stride()//4,4).astype(np.float32)/255; a=a.copy(); al=a[...,3:]; a[...,:3]/=np.maximum(al,1e-4); return a
+def col(c,h,a=1): c.set_source_rgba(int(h[0:2],16)/255,int(h[2:4],16)/255,int(h[4:6],16)/255,a)
+def blob(c,pts,h,close=True,a=1,line=None,lw=5):
+    n=len(pts); c.new_path()
+    for i in range(n if close else n-1):
+        p0,p1,p2,p3=[pts[(i+k)%n] if close else pts[max(0,min(n-1,i+k))] for k in(-1,0,1,2)]
+        if i==0: c.move_to(*p1)
+        c.curve_to(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,*p2)
+    if h: col(c,h,a); (c.fill_preserve if line else c.fill)()
+    if line: col(c,line); c.set_line_width(lw); c.stroke()
+def ell(c,x,y,rx,ry,h,rot=0,a=1): c.save(); c.translate(x,y); c.rotate(rot); c.scale(rx,ry); c.arc(0,0,1,0,2*math.pi); c.restore(); col(c,h,a); c.fill()
+def stroke(c,pts,h,lw,a=1): blob(c,pts,None,False,a,h,lw)
+def fur(c,pts,h,n,L,ang,lw=3,j=.4):
+    """short brush strokes inside a region given as (x,y,rx,ry)"""
+    for _ in range(n):
+        x,y,rx,ry=R.choice(pts); t=R.random()*6.28; q=math.sqrt(R.random()); X=x+rx*q*math.cos(t); Y=y+ry*q*math.sin(t); g=ang+R.uniform(-j,j); col(c,h,R.uniform(.15,.5)); c.set_line_width(lw*R.uniform(.5,1.2)); c.move_to(X,Y); c.line_to(X+L*math.cos(g),Y+L*math.sin(g)); c.stroke()
+def leaves(c,x,y,rx,ry,cols,n,s=16):
+    for i in range(n):
+        t=R.random()*6.28; q=math.sqrt(R.random()); k=R.random(); h=cols[min(len(cols)-1,int(k*len(cols)))]; X=x+rx*q*math.cos(t); Y=y+ry*q*math.sin(t); ell(c,X,Y,s*R.uniform(.6,1.2),s*.5,h,R.random()*3.1,.9)
+def forest():
+    s,c=S(1500,760)
+    for (x,w,H,t,g) in [(120,70,600,'4b3a35',('24413b','2f5246','3c6350')),(360,60,680,'53403a',('2c4c40','3a6049','4c7455')),(620,54,400,'5c4a42',('355a48','487051','5c855c')),(900,60,640,'53403a',('2c4c40','3a6049','4c7455')),(1150,64,600,'4b3a35',('24413b','2f5246','3c6350')),(1380,70,690,'53403a',('2c4c40','3a6049','4c7455'))]:
+        blob(c,[(x-w*.7,760),(x-w*.35,560),(x-w*.28,760-H*.7),(x+w*.28,760-H*.7),(x+w*.35,560),(x+w*.75,760)],t)
+        for k in range(16): X=x+R.uniform(-w*.3,w*.3); stroke(c,[(X,R.uniform(300,740)),(X+R.uniform(-6,6),R.uniform(300,740))],'2e2320',4,.35)
+        cy=760-max(H,560)+190
+        for dx,dy,r in((0,-70,130),(-95,20,115),(95,20,115),(0,60,125)): ell(c,x+dx,cy+dy,r,r*.86,g[0])
+        leaves(c,x,cy,200,170,g,420,18)
+    blob(c,[(0,760),(0,690),(200,665),(500,690),(800,668),(1100,692),(1500,664),(1500,760)],'34513a'); leaves(c,750,715,750,40,('2c4a35','4a6b42','6b8650'),420,12); return s
+def kid(c,skin,hair): pass
+def tree():
+    s,c=S(760,1240)
+    blob(c,[(250,1240),(300,1090),(318,800),(300,560),(200,420),(222,400),(330,480),(352,300),(392,300),(402,500),(560,396),(580,420),(440,600),(446,820),(470,1090),(560,1240)],'5a3d2c')
+    for k in range(60): x=R.uniform(318,440); y=R.uniform(560,1200); stroke(c,[(x,y),(x+R.uniform(-8,8),y+R.uniform(30,90))],R.choice(('3a261b','7a573d')),R.uniform(3,7),.5)
+    for dx,dy,r in((380,170,190),(190,270,170),(570,270,170),(380,320,150)): ell(c,dx,dy,r,r*.85,'2f4f36')
+    leaves(c,380,235,350,215,('2a4731','3b5f3b','547a45','7a9a53','c08a3a'),900,20)
+    # the friend who climbed: hugging the trunk, looking down
+    stroke(c,[(330,790),(290,850),(330,905)],'2f3f5c',44); stroke(c,[(430,800),(480,860),(446,925)],'2f3f5c',44)
+    ell(c,335,915,30,18,'3a231a',.3); ell(c,442,935,30,18,'3a231a',-.3)
+    blob(c,[(310,650),(450,650),(470,760),(440,830),(320,830),(292,760)],'b8472f'); 
+    for y in(690,730,770): stroke(c,[(300,y),(380,y+10),(464,y)],'e2c58d',9,.8)
+    stroke(c,[(318,672),(262,700),(300,760)],'b8472f',36); stroke(c,[(442,672),(500,700),(462,760)],'b8472f',36); ell(c,304,764,17,17,'d9a27c'); ell(c,460,764,17,17,'d9a27c')
+    ell(c,380,585,74,72,'d9a27c'); blob(c,[(304,585),(306,520),(350,488),(420,490),(458,530),(456,590),(438,548),(390,540),(340,548),(322,590)],'2a1a14')
+    ell(c,352,604,9,12,'20140f'); ell(c,408,604,9,12,'20140f'); ell(c,355,600,3,3,'ffffff'); ell(c,411,600,3,3,'ffffff'); stroke(c,[(340,580),(352,574),(364,580)],'2a1a14',5); stroke(c,[(396,580),(408,574),(420,580)],'2a1a14',5); ell(c,380,634,9,11,'7a2f26'); ell(c,330,622,13,9,'d97f63',0,.5); ell(c,430,622,13,9,'d97f63',0,.5)
+    leaves(c,210,470,90,40,('3b5f3b','547a45','7a9a53'),60,20); leaves(c,560,470,90,40,('3b5f3b','547a45','7a9a53'),60,20); return s
+def bear():
+    s,c=S(1000,720); B='4a2f22'; D='2e1c14'; L='6f4a35'
+    # far legs, then the body, bent down to smell
+    blob(c,[(690,430),(800,430),(800,640),(822,690),(700,690),(690,560)],D); blob(c,[(330,430),(430,430),(424,620),(440,690),(318,690),(330,560)],D)
+    blob(c,[(180,400),(240,270),(360,190),(520,170),(680,130),(820,170),(910,290),(920,440),(860,520),(700,520),(540,520),(400,520),(270,500)],B)
+    blob(c,[(770,420),(900,400),(916,560),(930,690),(796,690),(790,580),(752,500)],B); blob(c,[(380,440),(500,440),(486,600),(500,690),(372,690),(376,560)],B)
+    blob(c,[(90,520),(110,420),(190,350),(300,350),(350,430),(330,530),(250,600),(170,620),(104,590)],B)   # the head
+    ell(c,210,352,38,36,B); ell(c,212,356,20,19,'8a5f47'); ell(c,306,356,38,36,B); ell(c,304,362,20,19,'8a5f47')
+    ell(c,128,568,66,46,L,-.15); ell(c,82,560,24,18,'120b08',-.2); stroke(c,[(84,580),(104,606),(150,604)],'1c110c',6)
+    ell(c,186,478,11,13,'0e0806'); ell(c,183,474,4,4,'ffffff'); stroke(c,[(168,452),(186,446),(206,454)],D,7)
+    P=[(560,330,320,140),(840,340,70,140),(240,470,90,90),(440,560,50,110),(850,560,50,110)]
+    fur(c,P,L,1300,34,.7); fur(c,P,D,900,34,.8); fur(c,[(600,240,280,60)],'9a6c4c',360,30,.5)
+    for x in(390,425,460,815,850,885): stroke(c,[(x,672),(x-6,692)],'d8c6a6',7)
+    return s
+def lying():
+    s,c=S(1100,330)
+    blob(c,[(0,330),(0,262),(200,240),(520,254),(820,238),(1100,262),(1100,330)],'46683f'); 
+    # the friend who lies still: on the back, eyes shut, holding the breath
+    stroke(c,[(560,214),(700,196),(850,214)],'3c4a63',50); stroke(c,[(560,226),(710,222),(860,228)],'2f3b52',46); ell(c,888,190,20,40,'3a231a',.12); ell(c,900,206,20,38,'2c1a13',.12)
+    blob(c,[(330,190),(420,168),(570,180),(590,236),(430,248),(330,238)],'d4a03c'); stroke(c,[(370,200),(450,222),(520,196)],'d4a03c',34); stroke(c,[(372,200),(450,226),(522,200)],'b3812a',4,.6); ell(c,528,194,17,15,'e0b08c')
+    blob(c,[(180,216),(196,150),(250,128),(300,150),(312,206),(262,246),(204,246)],'5b3320'); ell(c,262,190,58,54,'e0b08c'); blob(c,[(196,196),(212,142),(262,126),(306,146),(262,150),(232,170),(222,214)],'5b3320')
+    stroke(c,[(262,176),(272,183),(284,178)],'3b2016',5); stroke(c,[(296,176),(304,182),(312,176)],'3b2016',5); ell(c,300,210,8,6,'b3604e'); ell(c,268,204,14,9,'d97f63',0,.5)
+    for i in range(420): x=R.uniform(0,1100); y=R.uniform(262,325); h=R.uniform(26,64); stroke(c,[(x,y+20),(x+R.uniform(-6,6),y+20-h*.6),(x+R.uniform(-16,16),y+20-h)],R.choice(('35553a','4f7543','6b8f4f','83a45a')),R.uniform(3,6),.95)
+    for x,y in((70,250),(610,262),(960,250),(1030,262)):
+        for k in range(6): ell(c,x+11*math.cos(k*1.047),y+11*math.sin(k*1.047),7,7,'efe3cf')
+        ell(c,x,y,6,6,'d8a23a')
+    return s
+def finish(s,border=13,seed=1):
+    a=arr(s); p=border+4; a=cv2.copyMakeBorder(a,p,2,p,p,cv2.BORDER_CONSTANT,value=0); m=(a[...,3]>.5).astype(np.uint8); d=cv2.dilate(m,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*border+1,)*2)); al=cv2.GaussianBlur(d.astype(np.float32),(0,0),1.1); h,w=al.shape
+    r=np.random.default_rng(seed); g=cv2.GaussianBlur(r.normal(0,1,(h,w)).astype(np.float32),(0,0),1.2)*.05+cv2.resize(r.normal(0,1,(h//40+2,w//40+2)).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)*.035
+    base=np.array([.72,.84,.90],np.float32); rgb=a[...,:3]*a[...,3:]+base*(1-a[...,3:]); rgb=rgb*(1+g[...,None]); rgb=rgb*.94+np.array([.015,.03,.045],np.float32); return np.dstack([np.clip(rgb,0,1),np.clip(al*1.6-.3,0,1)])
+def page(kind):
+    s,c=S(620,820); col(c,'ead9b8'); c.paint(); col(c,'b08a50',.8); c.set_line_width(5); c.rectangle(34,34,552,752); c.stroke(); c.set_line_width(2); c.rectangle(46,46,528,728); c.stroke()
+    if kind=='L':
+        c.select_font_face('DejaVu Serif',C.FONT_SLANT_NORMAL,C.FONT_WEIGHT_NORMAL); col(c,'3b2a1c')
+        for i,t in enumerate(('Two friends were','walking in the wood','when they met a bear.','','One climbed a tree.','','The other lay down','and held her breath.')): c.set_font_size(40); w=c.text_extents(t)[2]; c.move_to(310-w/2,210+i*62); c.show_text(t)
+        leaves(c,310,120,150,16,('547a45','7a9a53','c08a3a'),60,10); leaves(c,310,715,150,16,('547a45','7a9a53','c08a3a'),60,10)
+    else: blob(c,[(60,760),(60,560),(200,530),(400,560),(560,520),(560,760)],'8fa36a',a=.8); leaves(c,310,680,250,70,('6b8f4f','83a45a','a4b56f'),200,12)
+    a=arr(s)[...,:3]; r=np.random.default_rng(3); g=cv2.resize(r.normal(0,1,(22,17)).astype(np.float32),(620,820),interpolation=cv2.INTER_CUBIC)*.014; a=a*(1+g[...,None]); yy,xx=np.mgrid[0:820,0:620]; e=np.minimum(np.minimum(xx,619-xx),np.minimum(yy,819-yy)); a*=(1-.22*np.exp(-e/26))[...,None]; return np.dstack([np.clip(a,0,1),np.ones((820,620),np.float32)])
+def cover():
+    s,c=S(620,420); col(c,'5b1c1c'); c.paint(); col(c,'c79a4a'); c.set_line_width(7); c.rectangle(26,26,568,368); c.stroke(); a=arr(s)[...,:3]; r=np.random.default_rng(5); a*=1+cv2.GaussianBlur(r.normal(0,1,(420,620)).astype(np.float32),(0,0),1)[...,None]*.12; return np.dstack([np.clip(a,0,1),np.ones((420,620),np.float32)])
+W=2560; H=2560; A=np.zeros((H,W,4),np.float32); A[...,:3]=(.72,.84,.90); P={}
+for n,im,x,y in (('forest',finish(forest()),0,0),('tree',finish(tree(),seed=2),1560,0),('bear',finish(bear(),seed=3),0,800),('lying',finish(lying(),seed=4),0,1560),('pageL',page('L'),1160,1300),('pageR',page('R'),1800,1300),('cover',cover(),0,2000)):
+    h,w=im.shape[:2]; print(n,x,y,w,h); assert x+w<=W and y+h<=H; A[y:y+h,x:x+w]=im; P[n]=(x/W,1-(y+h)/H,(x+w)/W,1-y/H,w,h)
+cv2.imwrite('book.png',(A*255).astype(np.uint8)); import json; json.dump(P,open('book.json','w')); v=A[...,:3]*A[...,3:]+.45*(1-A[...,3:]); cv2.imwrite('book_v.jpg',cv2.resize((v*255).astype(np.uint8),(1280,1280),interpolation=cv2.INTER_AREA))

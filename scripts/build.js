@@ -67,8 +67,12 @@ const GIFT = {
 	legalComments: 'none',
 	logLevel: 'warning'
 };
+// the dollhouse, behind "The Guardians I Built to Defend" (src/guardians/): likewise a
+// page of its own, in static/rooms/guardians/
+const DOLLS = { ...GIFT, entryPoints: [path.join(ROOT, 'src/guardians/room.js')], outfile: path.join(DIST, 'rooms/guardians/room.js') };
 async function buildRoom(opts) {
 	await esbuild.build({ ...GIFT, ...(opts || {}) });
+	await esbuild.build({ ...DOLLS, ...(opts || {}) });
 	await esbuild.build({ ...ROOM, ...(opts || {}) });
 	await esbuild.build({ ...RED, ...(opts || {}) });
 	const v = crypto.createHash('sha1').update(fs.readFileSync(ROOM.outfile)).digest('hex').slice(0, 10);
@@ -182,7 +186,7 @@ async function main() {
 		await esbuild.build({ ...BUNDLE, define });
 		writeHtml();
 		const kb = (f) => (fs.statSync(path.join(DIST, f)).size / 1024).toFixed(0) + ' KB';
-		console.log('Built dist/ (app.js ' + kb('app.js') + ', conservatory.js ' + kb('conservatory.js') + ', her room ' + kb('rooms/hardest-gift/room.js') + ')');
+		console.log('Built dist/ (app.js ' + kb('app.js') + ', conservatory.js ' + kb('conservatory.js') + ', her room ' + kb('rooms/hardest-gift/room.js') + ', the dollhouse ' + kb('rooms/guardians/room.js') + ')');
 		return;
 	}
 
