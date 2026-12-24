@@ -15,13 +15,17 @@ export const SUN = new Vector3(1, .42, -.10).normalize();          // towards th
 const PROBES = [8, 8, 6];
 export const U = {
 	uDay: { value: new Color(1, 1, 1) }, uWarm: { value: new Color(1, 1, 1) }, uSunC: { value: new Color(1, .60, .28).multiplyScalar(23) }, uSunM: { value: new Matrix4() }, uSunS: { value: new Vector2(1, 1) },
+	uPt: { value: [new Vector3(0, -9, 0), new Vector3(0, -9, 0)] }, uPtC: { value: [new Color(0, 0, 0), new Color(0, 0, 0)] },
 	tSS: { value: null }, tSD: { value: null }, tCt: { value: null }, tPD: { value: null }, tPW: { value: null }, uTime: { value: 0 }, uFar: { value: 1 },
 	tAd: { value: null }, tBd: { value: null }, tCd: { value: null }, uOpen: { value: 0 }, tAw: { value: null }, tBw: { value: null }
 };
 
 const PARS = (taps) => /* glsl */`
-	uniform vec3 uDay, uWarm, uSunC; uniform mat4 uSunM; uniform vec2 uSunS; uniform highp sampler2D tSS, tSD; uniform sampler2D tCt; uniform float uTime, uFar;
+	uniform vec3 uDay, uWarm, uSunC, uPt[2], uPtC[2]; uniform mat4 uSunM; uniform vec2 uSunS; uniform highp sampler2D tSS, tSD; uniform sampler2D tCt; uniform float uTime, uFar;
 	varying vec3 vWP;
+	#ifndef SOFT
+	#define SOFT(x) 1.
+	#endif
 	#ifndef BIAS
 	#define BIAS .004
 	#endif
@@ -57,9 +61,13 @@ const SUNLIGHT = /* glsl */`
 	  #ifdef THIN
 		float sh = sunAt(vWP + SUN * .05); reflectedLight.directDiffuse += uSunC * sh * abs(nl) * diffuseColor.rgb * RECIPROCAL_PI * THIN;
 	  #else
-		if (nl > 0.) { float sh = sunAt(vWP + inverseTransformDirection(nonPerturbedNormal, viewMatrix) * BIAS + SUN * BIAS); sl.color = uSunC * sh; if (sh > 0.) RE_Direct(sl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
+		if (nl > 0.) { float sh = sunAt(vWP + inverseTransformDirection(nonPerturbedNormal, viewMatrix) * BIAS + SUN * BIAS); sl.color = uSunC * sh * SOFT(nl); if (sh > 0.) RE_Direct(sl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
 	  #endif
 	}`;
+
+// a candle, a match: small lights that come and go
+const SMALL = /* glsl */`
+	for (int i = 0; i < 2; i++) { vec3 pw = uPt[i] - vWP; float d2 = dot(pw, pw); if (d2 > 9. || uPtC[i].r <= 0.) continue; IncidentLight pl; pl.direction = normalize((viewMatrix * vec4(pw, 0.)).xyz); pl.visible = true; pl.color = uPtC[i] * (1. - smoothstep(1.5, 3., sqrt(d2))) / (d2 + .006); RE_Direct(pl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); reflectedLight.directDiffuse += diffuseColor.rgb * metalnessFactor * pl.color * max(dot(geometryNormal, pl.direction), 0.) * .16; }`;
 
 /** a piece of the room with its light on it.  o: { map, nr, rough, rmap, relief, atlas: 'A'|'B'|'C'|'V', thin, alpha, glow, metal, coat } */
 export function baked(o, taps) {
@@ -129,6 +137,7 @@ export function baked(o, taps) {
 			  #ifdef B_SUN
 				${SUNLIGHT}
 			  #endif
+			  ${SMALL}
 			}`);
 	};
 	m.customProgramCacheKey = () => D + taps + (o.vert || '') + (o.frag || '') + !!o.alpha + !!o.metal + o.atlas + !!o.front2 + (o.opacity || 0) + (o.relief || 0);
@@ -140,7 +149,7 @@ export function lit(m, taps, gain = 1) {
 	m.onBeforeCompile = (s) => {
 		Object.assign(s.uniforms, U);
 		s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
-		s.fragmentShader = '#define BIAS .0085\n' + s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS(taps) + /* glsl */`
+		s.fragmentShader = '#define SOFT(x) smoothstep(.03, .34, x)\n#define BIAS ' + (taps < 14 ? '.0150' : '.0085') + '\n' + s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS(taps) + /* glsl */`
 			uniform highp sampler3D tPD, tPW; uniform float uOpen;
 			float cell(float z) { return z < .35 ? (z - .10) / .25 : z < .75 ? 1. + (z - .35) / .40 : z < 1.3 ? 2. + (z - .75) / .55 : z < 2. ? 3. + (z - 1.3) / .7 : 4. + (z - 2.) / .45; }
 			vec3 airOf(highp sampler3D t, vec3 g, vec3 n) { vec3 q = n * n; vec3 side = vec3(n.x < 0. ? 1. : 0., n.y < 0. ? 3. : 2., n.z < 0. ? 5. : 4.); vec3 k = vec3(1. / 48., 1. / 8., 1. / 6.);
@@ -149,8 +158,10 @@ export function lit(m, taps, gain = 1) {
 			.replace('#include <opaque_fragment>', SAFE)
 			.replace('#include <lights_fragment_maps>', /* glsl */`
 			{ vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix), L = air(vWP + wn * .03, wn); float ao = mix(.45, 1., smoothstep(-.02, .16, vWP.y + max(wn.y, 0.) * .2)); L *= ao * ${gain.toFixed(2)};
-			  irradiance = L * PI; iblIrradiance = vec3(0.); radiance += envAt(vWP, geometryViewDir, geometryNormal, material.roughness) * clamp(lum(L) * 4., 0., 1.) * lum(uDay * .8 + uWarm * .2);
+			  irradiance = L * PI; iblIrradiance = vec3(0.); radiance += envAt(vWP, geometryViewDir, geometryNormal, material.roughness) * max(clamp(lum(L) * 4., 0., 1.), metalnessFactor * .55) * (1. + metalnessFactor * 1.6) * lum(uDay * .8 + uWarm * .2);
+			  if (metalnessFactor > .5) { vec3 R = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); radiance += vec3(.62, .50, .38) * (smoothstep(.05, .75, R.y) + .5 * smoothstep(.25, .0, abs(R.x - .45))) * lum(uDay * .7 + .3); reflectedLight.indirectDiffuse += diffuseColor.rgb * L * .30; }
 			  ${SUNLIGHT}
+			  ${SMALL}
 			}`);
 	};
 	m.customProgramCacheKey = () => 'lit' + taps + gain;

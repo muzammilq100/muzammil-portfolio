@@ -14,9 +14,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { sceneOne } from './scene1.js';
 import { U, SUN, baked, lit, makeSun, makeContact, loadAir, loadReflections } from './light.js';
 
-const Q = new URLSearchParams(location.search), PHONE = matchMedia('(pointer: coarse)').matches || innerWidth < 820 || Q.has('lite'), L = PHONE ? '_l' : '', TAPS = PHONE ? 8 : 16, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Q = new URLSearchParams(location.search), PHONE = matchMedia('(pointer: coarse)').matches || innerWidth < 820 || Q.has('lite'), L = PHONE ? '_l' : '', TAPS = PHONE ? 12 : 16, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LOOK = Q.has('look');   // ?look: no story, only the room to walk about in
 const V = (x, y, z) => new Vector3(x, z, -y);   // the measures below are the model's own: x across, y into the room, z up
 const { clamp, lerp, damp, smoothstep } = MathUtils;
 
@@ -80,8 +82,9 @@ function moveCamera(dt, time) {
 const world = new Group(); scene.add(world); const things = {}, glow = { shade: { value: new Color(1, .16, .06).multiplyScalar(.55) }, bulb: { value: new Color(1, .72, .38).multiplyScalar(14) }, ember: { value: new Color(1, .22, .03).multiplyScalar(5) } };
 const TEX = { mah: ['mahogany', 'mahogany', 1, 1], floor: ['floor', 'floor', 1, .7], oak: ['oak', 'oak', 1, .5], walnut: ['walnut', 'walnut', 1, .5], trim: ['creampaint', 'painted', 0, .35], plaster: ['creampaint'], paper: ['wallpaper', 'wallpaper', 0, .6], redpaint: ['redpaint', 'painted', 0, .5], shingle: ['shingle', 'shingle', 0, 1], rug: ['rug', 'rug', 0, 1], quilt: ['quilt', 'quilt', 0, 1], cream: ['cream', 'cloth', 0, 1], ochre: ['ochre', 'cloth', 0, 1], red: ['red', 'cloth', 0, 1], lace: ['lace'] };
 for (const n of ['draw1', 'draw2', 'draw3', 'draw4', 'colouring', 'pic1', 'pic2', 'pic3', 'clock', 'globe']) TEX[n] = [n];
+const texs = {}, texture = (n) => { const o = texs[n]; if (o && o.isTexture) return o; if (o) return null; texs[n] = picture(`./tex${L}/${n}.ktx2`).then((t) => (texs[n] = t)); return null; };
 async function house() {
-	const need = new Map(), P = (n, data) => { const k = n + (data ? '_nr' : ''); if (!need.has(k)) need.set(k, picture(`./tex${L}/${k}.ktx2`, data)); return need.get(k); };
+	const need = new Map(), P = (n, data) => { const k = n + (data ? '_nr' : ''); if (!need.has(k)) need.set(k, picture(`./tex${L}/${k}.ktx2`, data).then((t) => { if (!data) texs[k] = t; return t; })); return need.get(k); };
 	const file = gltf.loadAsync(`./models${L}/room.glb`), lm = Object.entries({ tAd: 'A_day', tBd: 'B_day', tCd: 'C_day', tAw: 'A_warm', tBw: 'B_warm' }).map(([u, f]) => picture(`./lm${L}/${f}.ktx2`, true, false).then((t) => { t.anisotropy = 1; U[u].value = t; }));
 	for (const v of Object.values(TEX)) { P(v[0]); if (v[1]) P(v[1], true); }
 	const g = await file, mats = {}, wind = { value: 0 }; things.wind = wind; await Promise.all([...lm, ...need.values()]);
@@ -100,7 +103,7 @@ async function house() {
 		}
 		o.material = mats[id]; if (k === 'lace') o.renderOrder = 3; if (k === 'glass') o.renderOrder = 4;
 		let own = o; while (own.parent !== world) own = own.parent; if (own !== o) things[own.name] = own;
-		if (atlas !== 'C' && k !== 'glass') casters.push([o, k === 'lace' ? await P('lace') : null]); else if (/walnut|shingle/.test(k) === false && k !== 'glass') casters.push([o, null]);
+		if (PHONE && k === 'lace') { /* (too fine for a phone's shadow) */ } else if (atlas !== 'C' && k !== 'glass') casters.push([o, k === 'lace' ? await P('lace') : null]); else if (/walnut|shingle/.test(k) === false && k !== 'glass') casters.push([o, null]);
 	}
 	things.casters = casters;
 	// the dark room round the table, and the two flames
@@ -124,15 +127,14 @@ function air() {
 	const N = PHONE ? 220 : 520, p = new Float32Array(N * 3), a = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const q = V(2.35, lerp(1.16, 2.24, Math.random()), lerp(1.02, 2.1, Math.random())).addScaledVector(dir, Math.random() * 4.3); q.y = Math.max(q.y, .05); p.set([q.x, q.y, q.z], i * 3); a.set([Math.random() * 6.28, Math.random(), Math.random(), Math.random()], i * 4); }
 	const d = new BufferGeometry(); d.setAttribute('position', new BufferAttribute(p, 3)); d.setAttribute('a', new BufferAttribute(a, 4));
 	const dust = new Points(d, new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...U, uH: { value: 800 } }, vertexShader: sample + /* glsl */`
-		attribute vec4 a; uniform float uTime, uH; uniform vec3 uSunC; varying float k; void main() { vec3 q = position + .07 * vec3(sin(uTime * (.10 + .1 * a.y) + a.x), sin(uTime * (.08 + .1 * a.z) + a.x * 2.), cos(uTime * (.09 + .1 * a.w) + a.x)); q.y -= .0; vec4 m = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * m; float r = mix(.0016, .0042, a.y * a.y); gl_PointSize = clamp(r * uH / -m.z, 1.2, 9.); k = sees(q) * (.35 + .65 * a.z) * (.6 + .4 * sin(uTime * (.6 + a.w) + a.x * 3.)) * (uSunC.r / 23.) * smoothstep(.15, .5, -m.z); }`, fragmentShader: 'varying float k; void main() { float r = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .72, .42) * k * 1.1 * smoothstep(.5, .1, r), 1.); }' })); dust.frustumCulled = false; dust.renderOrder = 7; world.add(dust); things.dust = dust;
+		attribute vec4 a; uniform float uTime, uH; uniform vec3 uSunC; varying float k; void main() { vec3 q = position + .07 * vec3(sin(uTime * (.10 + .1 * a.y) + a.x), sin(uTime * (.08 + .1 * a.z) + a.x * 2.), cos(uTime * (.09 + .1 * a.w) + a.x)); q.y -= .0; vec4 m = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * m; float r = mix(.0016, .0042, a.y * a.y); gl_PointSize = clamp(r * uH / -m.z, 1.2, 9.); k = sees(q) * (.35 + .65 * a.z) * (.6 + .4 * sin(uTime * (.6 + a.w) + a.x * 3.)) * (uSunC.r / 23.) * smoothstep(.15, .5, -m.z); }`, fragmentShader: 'varying float k; void main() { float r = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .72, .42) * k * 1.1 * smoothstep(.5, .1, r), 1.); }' })); dust.frustumCulled = false; beams.userData.k = beams.material.uniforms.uK.value; dust.renderOrder = 7; world.add(dust); things.dust = dust;
 }
 
 // ------------------------------------------------------------------ Noor and her toys
 const mixers = [], toys = {};
 function join(o, gain) { o.traverse((c) => { if (!c.isMesh) return; c.layers.enable(1); c.frustumCulled = false; const m = c.material; if (m.map) m.map.anisotropy = 8; m.envMapIntensity = 1; lit(m, TAPS, gain); }); return o; }
 async function people() {
-	const get = (n) => gltf.loadAsync(`./models${L}/${n}.glb`), [noor, el, clown, monkey, train, book] = await Promise.all(['noor', 'elephant', 'clown', 'monkey', 'train', 'book'].map(get));
-	world.add(join(noor.scene)); things.noor = noor.scene; const B = {}; noor.scene.traverse((o) => { if (o.isBone) B[o.name] = o; if (o.isMesh) { o.material.metalness = 0; o.material.metalnessMap = null; } }); for (const b of Object.values(B)) b.userData.q = b.quaternion.clone(); things.bones = B;
+	const get = (n) => gltf.loadAsync(`./models${L}/${n}.glb`), [noor, el, clown, monkey, train, book, props] = await Promise.all(['noor', 'elephant', 'clown', 'monkey', 'train', 'book', 'props'].map(get)); things.noorFile = noor; things.propsFile = props; for (const n of ['pineapple', 'matchbox']) texture(n); await Promise.all(Object.values(texs));
 	const put = (name, o, x, y, z, turn, tip = 0, s = 1) => { const g = new Group(); g.add(o); g.position.copy(V(x, y, z)); g.rotation.set(tip, turn, 0, 'YXZ'); g.scale.setScalar(s); world.add(join(g)); toys[name] = g; return g; };
 	put('elephant', el.scene, .62, 1.62, .0125, -.55, 0, .148); const mx = new AnimationMixer(el.scene); mixers.push(mx); toys.elephant.userData.clips = Object.fromEntries(el.animations.map((c) => [c.name, mx.clipAction(c)])); toys.elephant.userData.mx = mx;
 	put('clown', clown.scene, -.36, 2.60, .0, .12, -.11); put('monkey', monkey.scene, 1.00, 1.86, .012, -.45);
@@ -156,19 +158,20 @@ const SPOTS = [   // [view, touch, box in the model's measures]
 const ray = new Raycaster(), nd = new Vector2();
 function spotAt(x, y) { nd.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(nd, camera); let best = null, bd = 1e9; for (const s of SPOTS) { const p = ray.ray.intersectBox(s.box, tmp); if (p) { const d = p.distanceTo(ray.ray.origin) + (s.v === 'crayon' ? .4 : 0); if (d < bd && d > .02) { bd = d; best = s; } } } return best; }
 function openHouse() { if (live.topen) return; live.topen = 1; document.body.classList.add('open'); setTimeout(() => go('room', 5.2), 700); setTimeout(() => document.body.classList.add('in'), 5600); }
-let down = null; const pts = new Map(), cv = renderer.domElement;
+let down = null; const pts = new Map(), cv = renderer.domElement; if (LOOK) {
 cv.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, [e.clientX, e.clientY]); down = { x: e.clientX, y: e.clientY, ty: cam.ty, tp: cam.tp, moved: 0, d: pts.size > 1 ? gap() : 0, z: cam.tz }; cv.setPointerCapture(e.pointerId); });
-const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+var gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 cv.addEventListener('pointermove', (e) => {
 	if (!down) { cv.style.cursor = !live.topen ? 'pointer' : spotAt(e.clientX, e.clientY) ? 'pointer' : 'grab'; return; } pts.set(e.pointerId, [e.clientX, e.clientY]);
 	if (pts.size > 1) { cam.tz = clamp(down.z * down.d / Math.max(gap(), 1), .55, 1.1); down.moved = 99; return; }
 	const dx = e.clientX - down.x, dy = e.clientY - down.y; down.moved = Math.max(down.moved, Math.hypot(dx, dy)); if (!live.topen) { if (Math.abs(dx) + Math.abs(dy) > 60) openHouse(); return; }
 	const k = MathUtils.degToRad(camera.fov) / innerHeight, m = cam.view === 'room' ? [.62, .3] : [.5, .35]; cam.ty = clamp(down.ty - dx * k, -m[0], m[0]); cam.tp = clamp(down.tp + dy * k, -m[1], m[1]);
 });
-const up = (e) => { pts.delete(e.pointerId); if (!down) return; const t = down; if (!pts.size) down = null; if (t.moved > 8) return; if (!live.topen) return openHouse(); const s = spotAt(e.clientX, e.clientY); if (!s) return; if (cam.view === s.v) { if (s.t) touch[s.t](); } else { go(s.v); if (s.t && s.t !== 'lamp' && s.t !== 'box') setTimeout(() => touch[s.t](), 2200); } };
+var up = (e) => { pts.delete(e.pointerId); if (!down) return; const t = down; if (!pts.size) down = null; if (t.moved > 8) return; if (!live.topen) return openHouse(); const s = spotAt(e.clientX, e.clientY); if (!s) return; if (cam.view === s.v) { if (s.t) touch[s.t](); } else { go(s.v); if (s.t && s.t !== 'lamp' && s.t !== 'box') setTimeout(() => touch[s.t](), 2200); } };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); down = null; });
 addEventListener('wheel', (e) => { if (!live.topen) return openHouse(); cam.tz = clamp(cam.tz * Math.exp(e.deltaY * .0009), .55, 1.1); }, { passive: true });
-const back = () => { if (cam.view !== 'room' && live.topen) go('room'); }; document.getElementById('back').addEventListener('click', back); addEventListener('keydown', (e) => { if (e.key === 'Escape') back(); if ((e.key === 'Enter' || e.key === ' ') && !live.topen) openHouse(); });
+}
+const back = () => { if (cam.view !== 'room' && live.topen) go('room'); }; document.getElementById('back').addEventListener('click', back); if (LOOK) addEventListener('keydown', (e) => { if (e.key === 'Escape') back(); if ((e.key === 'Enter' || e.key === ' ') && !live.topen) openHouse(); });
 
 const turn = (b, x, y, z) => { if (!b) return; b.quaternion.copy(b.userData.q); b.rotateX(x); b.rotateY(y); b.rotateZ(z); };
 let sun = null, contact = null;
@@ -177,28 +180,35 @@ function act(dt, t) {
 	// the fire is never still; the lamp hardly moves
 	const f = .86 + .10 * Math.sin(t * 7.3) * Math.sin(t * 3.1) + .06 * Math.sin(t * 17.7); L_.lamp = damp(L_.lamp, L_.tlamp, 9, dt); const w = f * .35 + L_.lamp * .65; U.uWarm.value.setRGB(w, w, w); glow.shade.value.setRGB(1, .16, .06).multiplyScalar(.55 * L_.lamp); glow.bulb.value.setRGB(1, .72, .38).multiplyScalar(14 * L_.lamp); glow.ember.value.setRGB(1, .22, .03).multiplyScalar(5 * f); things.fire.value = f;
 	// the front of the house
-	L_.open = Math.min(L_.topen, L_.open + dt / 4.2); const o = ease(L_.open), A = 104 * Math.PI / 180 * (1 - o); things.FacadeL.rotation.y = A; things.FacadeR.rotation.y = -A * (1 - .04 * Math.sin(o * Math.PI)); for (const [n, k] of [['FacadeL', 1], ['FacadeR', -1]]) { const g = things[n]; g.userData.x ??= g.position.x; g.position.x = g.userData.x + .075 * k * (1 - o); } U.uOpen.value = o; things.evening.visible = o > .3;
+	if (!story) L_.open = Math.min(L_.topen, L_.open + dt / 4.2); const o = ease(L_.open), A = 104 * Math.PI / 180 * (1 - o); things.FacadeL.rotation.y = A; things.FacadeR.rotation.y = -A * (1 - .04 * Math.sin(o * Math.PI)); for (const [n, k] of [['FacadeL', 1], ['FacadeR', -1]]) { const g = things[n]; g.userData.x ??= g.position.x; g.position.x = g.userData.x + .075 * k * (1 - o); } U.uOpen.value = o; things.evening.visible = o > .3;
 	L_.lid = damp(L_.lid, L_.tlid, 4, dt); things.ToyBoxLid.rotation.x = -1.75 * L_.lid;
-	const B = things.bones, br = Math.sin(t * 1.55); L_.lookFor -= dt; if (L_.lookFor < 0) L_.tlook = 0; L_.look = damp(L_.look, L_.tlook, 3, dt); if (B && !STILL) { turn(B.chest, br * .010, 0, 0); turn(B.neck, -br * .006 - .10 * L_.look, .10 * L_.look, 0); turn(B.head, Math.sin(t * .37) * .025 - .16 * L_.look, Math.sin(t * .29) * .03 + .22 * L_.look, Math.sin(t * .23) * .015); }
+	const B = null, br = 0; L_.lookFor -= dt; if (L_.lookFor < 0) L_.tlook = 0; L_.look = damp(L_.look, L_.tlook, 3, dt); if (B && !STILL) { turn(B.chest, br * .010, 0, 0); turn(B.neck, -br * .006 - .10 * L_.look, .10 * L_.look, 0); turn(B.head, Math.sin(t * .37) * .025 - .16 * L_.look, Math.sin(t * .29) * .03 + .22 * L_.look, Math.sin(t * .23) * .015); }
 	if (L_.drumAt) { const c = toys.elephant.userData.clips; L_.drum += dt; if (L_.drum > L_.drumAt[0] && L_.drum < L_.drumAt[1] && !c.Drum.isRunning()) { toys.elephant.userData.mx.stopAllAction(); c.Drum.reset().setLoop(LoopRepeat, Infinity).play(); } if (L_.drum > L_.drumAt[1] && !L_.rd) { L_.rd = 1; toys.elephant.userData.mx.stopAllAction(); const r = c.RunDown.reset(); r.setLoop(LoopOnce, 1); r.clampWhenFinished = true; r.play(); } if (L_.drum > L_.drumAt[2]) { L_.drumAt = null; L_.rd = 0; } }
 	for (const m of mixers) m.update(dt);
 	if (L_.train > 0) { L_.train -= dt; const g = toys.train, u = 1 - Math.max(L_.train, 0) / 5, s = Math.sin(u * Math.PI) * .30, d = s - (g.userData.s || 0); g.userData.s = s; g.position.copy(V(1.42, .74, 0)).addScaledVector(tmp.set(Math.cos(2.75), 0, -Math.sin(2.75)), s); for (const q of g.userData.wheels) q.rotation.z -= d / .017; }
 	L_.book = damp(L_.book, L_.tbook, 3.2, dt); if (things.pops) things.pops.forEach((p, i) => { const k = clamp(L_.book * 1.45 - i * .12, 0, 1); p.rotation.x = (1 - ease(k)) * -1.52; });
 	for (const n of ['clown', 'monkey']) if (L_.hop[n] > 0) { L_.hop[n] = Math.max(0, L_.hop[n] - dt / 1.1); const k = L_.hop[n], s = Math.sin(k * 22) * k * .10; toys[n].rotation.z = s; toys[n].scale.set(1 + Math.abs(s) * .25, 1 - Math.abs(s) * .35, 1 + Math.abs(s) * .25); }
 }
-function draw(dt, t) { act(dt, t); moveCamera(dt, t); if (things.dust) things.dust.material.uniforms.uH.value = innerHeight * PR.now / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2)); if (sun && (!things.lastSun || t - things.lastSun > (PHONE ? .06 : .03) || dt === 0)) { things.lastSun = t; sun.moving(scene); contact(scene); } renderer.info.reset(); lens.uniforms.tDepth.value = composer.readBuffer.depthTexture; lens.uniforms.uDark.value = damp(lens.uniforms.uDark.value, things.ready ? 0 : 1, 2.2, dt); composer.render(dt); }
+let story = null;
+/** the scene's camera: [place, what it looks at, lens, f-number] for a wide picture; an upright phone sees a little more above and below */
+function aimCamera(c, dt, t) {
+	const a = camera.aspect, k = STILL ? 0 : 1, d = c.p.distanceTo(c.a), s = Math.min(d, 2) * .0035; camera.position.copy(c.p); camera.position.x += Math.sin(t * .31) * s * k; camera.position.y += Math.sin(t * .43 + 1) * s * .7 * k; camera.lookAt(c.a);
+	const hf = 2 * Math.atan(18 / c.mm), base = 2 * Math.atan(Math.tan(hf / 2) / 1.78); let vf = a >= 1.78 ? base : 2 * Math.atan(Math.tan(hf / 2) / a); if (a < 1.78) vf = Math.min(vf, base * (c.tall || 1.75)); camera.fov = MathUtils.radToDeg(clamp(vf, .1, 1.45)); camera.updateProjectionMatrix(); const A = lens.uniforms, f = c.mm / 1000; A.uFocus.value = d; A.uAp.value = Q.has('nodof') ? 0 : Math.min((f / c.n) * f / (Math.max(d, .25) - f) / .036 * 1.78 * .5, .05);
+}
+function draw(dt, t) { act(dt, t); if (story) story.run(dt, t); else moveCamera(dt, t); if (things.dust) things.dust.material.uniforms.uH.value = innerHeight * PR.now / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2)); if (sun && (!things.lastSun || t - things.lastSun > (PHONE ? .06 : .03) || dt === 0)) { things.lastSun = t; sun.moving(scene); contact(scene); } renderer.info.reset(); lens.uniforms.tDepth.value = composer.readBuffer.depthTexture; lens.uniforms.uDark.value = things.night ?? damp(lens.uniforms.uDark.value, things.ready ? 0 : 1, 2.2, dt); composer.render(dt); }
 
 // as sharp as the machine can draw it
 let slow = 0, fast = 0, last = 0; function tune(ms) { slow = ms > 24 ? slow + 1 : Math.max(0, slow - 1); fast = ms < 13 ? fast + 1 : 0; let to = PR.now; if (slow > 24) { to = Math.max(PR.min, PR.now * .86); slow = 0; } if (fast > 240) { to = Math.min(PR.max, PR.now * 1.12); fast = 0; } if (Math.abs(to - PR.now) > .03) { PR.now = to; size(); } }
 
 const bar = document.getElementById('key'); let shown = 0; manager.onProgress = (_, a, b) => { shown = Math.max(shown, a / Math.max(b, 62)); bar.style.setProperty('--k', Math.min(1, shown)); };
 async function start() {
-	const [env] = await Promise.all([loadReflections(renderer, './lm/env.png'), loadAir('./lm/probes.bin'), house(), people()]); scene.environment = env; air();
-	world.updateMatrixWorld(true); sun = makeSun(renderer, PHONE ? 1024 : 2048); contact = makeContact(renderer); sun.house(things.casters);
-	act(0, 0); go('out', .01); await renderer.compileAsync(scene, camera); things.ready = !0; bar.style.setProperty('--k', 1); document.body.classList.add('ready');
+	const [env] = await Promise.all([loadReflections(renderer, './lm/env.png'), loadAir('./lm/probes.bin'), house(), people()]); scene.environment = env; air(); if (!LOOK) { story = sceneOne({ things, toys, live, camera, world, TAPS, PHONE, STILL, noor: things.noorFile, props: things.propsFile.scene, texture, aimCamera, canvas: cv, dark: (v) => { things.night = v; } }); document.body.classList.add('story'); }
+	world.updateMatrixWorld(true); sun = makeSun(renderer, PHONE ? 1536 : 2048); contact = makeContact(renderer); sun.house(things.casters);
+	act(0, 0); if (story) story.run(0, 0); else go('out', .01); await renderer.compileAsync(scene, camera); things.ready = !0; bar.style.setProperty('--k', 1); document.body.classList.add('ready');
+	document.getElementById('begin').addEventListener('click', () => { if (story && story.T.i < 0) { document.getElementById('begin').blur(); story.begin(); } }); document.getElementById('again').addEventListener('click', () => location.reload());
 	if (Q.has('hold')) { things.held = true; return; }
 	const loop = (now) => { requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const ms = now - last; last = now; if (ms < 250) tune(ms); draw(Math.min(ms / 1000, .05), now / 1000); }; requestAnimationFrame((n) => { last = n; loop(n); });
 }
 // for tests: ?hold stops the clock; __room.shot('noor') puts the camera there and draws one picture
-window.__room = { things, toys, live, cam, U, VIEWS, renderer, scene, camera, lens, bloom, go, touch, draw, shot(view, t = 3, o = 1) { live.open = live.topen = o; const v = VIEWS[view]; cam.view = view; cam.to = v; cam.t = 1; cam.pos.copy(v[0]); cam.at.copy(v[1]); cam.mm = v[2]; cam.yaw = cam.ty; cam.pitch = cam.tp; lens.uniforms.uFocus.value = v[0].distanceTo(v[1]); lens.uniforms.uDark.value = 0; draw(0, t); return renderer.info.render; } };
+window.__room = { get story() { return story; }, things, toys, live, cam, U, VIEWS, renderer, scene, camera, lens, bloom, go, touch, draw, shot(view, t = 3, o = 1) { live.open = live.topen = o; const v = VIEWS[view]; cam.view = view; cam.to = v; cam.t = 1; cam.pos.copy(v[0]); cam.at.copy(v[1]); cam.mm = v[2]; cam.yaw = cam.ty; cam.pitch = cam.tp; lens.uniforms.uFocus.value = v[0].distanceTo(v[1]); lens.uniforms.uDark.value = 0; draw(0, t); return renderer.info.render; } };
 start();

@@ -20,3 +20,10 @@ In the page's console, `__room.shot('door')` does the same; `?hold` stops the cl
 
 The light has two layers, `U.uDay` and `U.uWarm` in `src/guardians/light.js`, and a live sun, `U.uSunC`. A scene can turn
 each up, down or to another colour without baking again.
+
+## Scene one
+
+`src/guardians/scene1.js` holds the whole scene in order (the list `BEATS`: words, timings, cameras, how much scrolling each part takes),
+`sound.js` the tune and every sound, `crayon.js` the child's writing. Noor's poses and faces: `act.py`. Cake, match, lock and key, cupboard, clock: `room/props.py`.
+`?look` opens the room without the story. `film.py out/ 960 540 x cake:7 choose:1` photographs moments; `play.py laptop|phone` plays it through.
+The light is not baked again for scene one (cupboard, cake and key are lit live); that waits until all scenes are approved.
