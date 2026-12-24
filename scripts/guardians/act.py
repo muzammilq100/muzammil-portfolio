@@ -3,7 +3,7 @@ import sys; sys.path.insert(0,'/home/claude/w/noor'); sys.path.insert(0,'/tmp')
 from sit import *
 import bpy; from mathutils import Quaternion
 def start(tris=None):
-    bpy.ops.wm.open_mainfile(filepath='/home/claude/w/noor/noor07_rig.blend')
+    bpy.ops.wm.open_mainfile(filepath='/home/claude/w/noor/h07_rig.blend')
     A=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]; N=[o for o in bpy.data.objects if o.type=='MESH'][0]
     for o in list(bpy.data.objects):
         if o not in(A,N): bpy.data.objects.remove(o)
