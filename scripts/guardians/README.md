@@ -26,7 +26,7 @@ each up, down or to another colour without baking again.
 `src/guardians/scene1.js` holds the whole scene in order (the list `BEATS`: words, timings, cameras, how much scrolling each part takes),
 `sound.js` the tune and every sound, `crayon.js` the child's writing. Noor's poses and faces: `act.py`. Cake, match, lock and key, cupboard, clock: `room/props.py`.
 `?look` opens the room without the story. `film.py out/ 960 540 x cake:7 choose:1` photographs moments; `play.py laptop|phone <toy>` plays it through.
-The light is not baked again for scene one (cupboard, cake and key are lit live); that waits until all scenes are approved.
+The light is not baked again for scene one (cupboard, cake and key are lit live); that waits until all scenes are approved. In the baked pictures only the shadows of things no longer standing there (old key on the table, things on the desk, the first crayon) were painted out. Noor's closed hand round a crayon is the shape key `Grip` (`grip.py`). `sq.py` takes stills at given moments, `seen.py` checks she is out of the picture when she changes place.
 
 ## The hand and the playing
 

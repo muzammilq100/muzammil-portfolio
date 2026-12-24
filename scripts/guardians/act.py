@@ -25,7 +25,7 @@ def start(tris=None):
     for i in np.where((u>0)&~hem)[0]:
         w=[g.weight for g in N.data.vertices[i].groups if g.group==gl]
         if w: s='.L' if x[i]>0 else '.R'; gs[s].add([int(i)],float(w[0]*u[i]),'REPLACE'); N.vertex_groups['legs'].add([int(i)],float(w[0]*(1-u[i])),'REPLACE')
-    face(N,V); N.name='Noor07'; return A,N
+    face(N,V); fist(N,V); N.name='Noor07'; return A,N
 KN=.268
 def face(N,V):
     x,y,z=V.T; fr=ss(-.05,-.075,y)*(z>.91)*(z<1.09); sx=np.sign(x); ax=np.abs(x); G=lambda cx,cz,rx,rz:np.exp(-((ax-cx)/rx)**2-((z-cz)/rz)**2)*fr; M=lambda cz,rx,rz:np.exp(-(x/rx)**2-((z-cz)/rz)**2)*fr
@@ -35,6 +35,20 @@ def face(N,V):
     key('Smile',c*.0085+G(.046,.968,.020,.016)*.0025,-G(.044,.968,.021,.017)*.0060-c*.001,c*.0082+G(.044,.965,.022,.016)*.0052-M(.951,.012,.007)*.0022+G(.045,.994,.020,.007)*.0058-G(.045,1.030,.022,.006)*.0012)
     e=G(.045,1.012,.026,.024); ex=(ax-.045); ez=(z-1.012)
     key('Fright',-c*.0022+e*ex*.12-G(.022,1.038,.010,.006)*.0018,G(.044,.968,.022,.018)*.0022,-c*.0040+M(.9545,.008,.004)*.0008-M(.946,.010,.004)*.0016+e*ez*.20+G(.021,1.0385,.013,.0065)*.0092-G(.064,1.038,.012,.007)*.0036)
+import grip
+def fist(N,V):
+    """the right hand closed round a crayon"""
+    g=N.vertex_groups['hand.R'].index; W=np.array([sum(q.weight for q in v.groups if q.group==g) for v in N.data.vertices]); F=np.array([p.vertices[:3] for p in N.data.polygons]); k=N.shape_key_add(name='Grip'); k.data.foreach_set('co',grip.close(V.astype(float),W,F).astype(np.float32).ravel()); k.value=0
+def ring(A):
+    """where the crayon goes through her hand as it is posed, and along which line"""
+    bpy.context.view_layer.update(); M=A.pose.bones['hand.R'].matrix@A.data.bones['hand.R'].matrix_local.inverted(); return M@Vector(grip.centre()),(M.to_3x3()@Vector(grip.AX)).normalized()
+def take(A,at,fingers,line,pole):
+    """the right hand so that a crayon through it stands at 'at', along 'line' (from the little finger to the thumb); the fingers point as near to 'fingers' as they can"""
+    b=A.data.bones['hand.R']; at=Vector(at); T=at.copy(); ax0=Vector(grip.AX).normalized(); d0=(b.tail_local-b.head_local); d0=(d0-ax0*d0.dot(ax0)).normalized(); ax=Vector(line).normalized(); d=Vector(fingers); d=(d-ax*d.dot(ax)).normalized()
+    R=Matrix((ax,d,ax.cross(d))).transposed()@Matrix((ax0,d0,ax0.cross(d0)))
+    for _ in range(8):
+        reach(A,'.R',T,pole); pb=A.pose.bones['hand.R']; h=pb.head.copy(); pb.matrix=Matrix.Translation(h)@(R@b.matrix_local.to_3x3()).to_4x4(); c,_l=ring(A); T+=(at-c)*.9; T=(T-A.pose.bones['upperarm.R'].head).normalized()*min((T-A.pose.bones['upperarm.R'].head).length,.42)+A.pose.bones['upperarm.R'].head
+    c,l_=ring(A); print('  ring',[round(v,3) for v in c],'wanted',[round(v,3) for v in at])
 def rest(A):
     for b in A.pose.bones: b.rotation_mode='QUATERNION'; b.rotation_quaternion=(1,0,0,0)
 def aim(A,b,d1):
@@ -52,12 +66,19 @@ def chairlegs(A,l=0,r=0):
     turn(A,'pelvis',X,-45); turn(A,'legs',X,-42)
     for s,k in(('.L',l),('.R',r)): turn(A,'shin'+s,X,80+k); turn(A,'foot'+s,X,16)
 def P_floor(A): sit(A)
-def P_draw(A):
-    legsout(A); turn(A,'spine',X,12); turn(A,'spine',Z,-14); turn(A,'chest',X,12); turn(A,'chest',Z,-14); reach(A,'.R',(-.235,-.21,.62),(-1,.6,.1),hand=(-.25,-.5,-.75)); reach(A,'.L',(.21,-.02,.555),(.8,.8,.2),hand=(.4,-.5,-.6))
+def P_draw(A):   # her book lies on her lap; the crayon's point is on the page
+    legsout(A); turn(A,'spine',X,24); turn(A,'spine',Z,-8); turn(A,'chest',X,27); turn(A,'chest',Z,-10); turn(A,'neck',X,0); turn(A,'head',X,-2); take(A,(-.070,-.320,.655),(.55,-.78,-.30),(-.34,.22,.91),(-1,.5,.1)); reach(A,'.L',(.185,-.275,.672),(1,.45,.15),hand=(-.25,-.90,-.32))
 def P_give(A):
-    legsout(A); turn(A,'spine',X,6); turn(A,'spine',Z,-16); turn(A,'chest',X,6); turn(A,'chest',Z,-18); reach(A,'.R',(-.33,-.24,.74),(-.6,.5,-.9),tw=-60,hand=(-.7,-.7,.05)); reach(A,'.L',(.21,-.02,.555),(.8,.8,.2),hand=(.4,-.5,-.6))
+    legsout(A); turn(A,'spine',X,6); turn(A,'spine',Z,-16); turn(A,'chest',X,6); turn(A,'chest',Z,-18); take(A,(-.27,-.27,.76),(.75,-.65,-.15),(-.10,-.22,.96),(-.8,.5,-.6)); reach(A,'.L',(.21,-.02,.555),(.8,.8,.2),hand=(.4,-.5,-.6))
+def P_keep(A):
+    legsout(A); turn(A,'spine',X,3); turn(A,'chest',X,3); turn(A,'head',Z,-6); take(A,(-.085,-.215,.79),(.80,-.55,-.05),(-.06,-.16,.98),(-1,.35,-.5)); reach(A,'.L',(.09,-.19,.655),(1,.3,.1),hand=(-.5,-.8,-.2))
 def P_chair(A): chairlegs(A,-4,6); turn(A,'spine',X,3); turn(A,'chest',X,2); reach(A,'.R',(-.10,-.20,.645),(-1,.4,.0),hand=(.1,-1,-.25)); reach(A,'.L',(.10,-.20,.645),(1,.4,.0),hand=(-.1,-1,-.25))
 def clap(A,g,z,k): chairlegs(A,-10+k,8-k); turn(A,'spine',X,2); turn(A,'chest',X,-2); reach(A,'.R',(-g,-.215,z),(-1,.1,-.75),tw=70,hand=(.10,-.75,.65)); reach(A,'.L',(g,-.215,z),(1,.1,-.75),tw=-70,hand=(-.10,-.75,.65))
+def lap(A,g,k):
+    """waiting: small quick claps down in her lap"""
+    chairlegs(A,-6+k,8-k); turn(A,'spine',X,4); turn(A,'chest',X,2); reach(A,'.R',(-g,-.205,.678),(-1,.35,-.15),tw=62,hand=(.16,-.97,.12)); reach(A,'.L',(g,-.205,.678),(1,.35,-.15),tw=-62,hand=(-.16,-.97,.12))
+def P_lapA(A): lap(A,.052,0)
+def P_lapB(A): lap(A,.013,5)
 def P_clapA(A): clap(A,.085,.80,0)
 def P_clapB(A): clap(A,.012,.815,6)
 def P_blow(A): chairlegs(A,4,-6); turn(A,'spine',X,13); turn(A,'chest',X,10); turn(A,'head',X,-9); reach(A,'.R',(-.13,-.245,.66),(-1,.4,.1),hand=(.1,-1,-.2)); reach(A,'.L',(.13,-.245,.66),(1,.4,.1),hand=(-.1,-1,-.2))
@@ -65,7 +86,7 @@ def P_bed(A): legsout(A); turn(A,'spine',X,8); turn(A,'chest',X,6); reach(A,'.R'
 def P_scared(A): legsout(A); turn(A,'spine',X,-4); turn(A,'chest',X,14); turn(A,'neck',X,-4); reach(A,'.R',(-.035,-.135,.79),(-1,.1,-.8),tw=40,hand=(.45,-.35,.8)); reach(A,'.L',(.040,-.150,.77),(1,.1,-.8),tw=-40,hand=(-.45,-.35,.8))
 def P_want(A): legsout(A); turn(A,'spine',X,6); turn(A,'chest',X,8); reach(A,'.R',(-.115,-.36,.78),(-1,.2,-.6),tw=40,hand=(.1,-1,.15)); reach(A,'.L',(.115,-.36,.78),(1,.2,-.6),tw=-40,hand=(-.1,-1,.15))
 def P_hold(A): legsout(A); turn(A,'spine',X,6); turn(A,'chest',X,8); turn(A,'head',X,4); reach(A,'.R',(-.085,-.255,.715),(-1,.3,-.4),tw=30,hand=(.75,-.65,.05)); reach(A,'.L',(.085,-.255,.735),(1,.3,-.4),tw=-30,hand=(-.75,-.65,.05))
-POSES=[('floor',P_floor),('draw',P_draw),('give',P_give),('chair',P_chair),('clapA',P_clapA),('clapB',P_clapB),('blow',P_blow),('bed',P_bed),('scared',P_scared),('want',P_want),('hold',P_hold)]
+POSES=[('floor',P_floor),('draw',P_draw),('give',P_give),('keep',P_keep),('lapA',P_lapA),('lapB',P_lapB),('chair',P_chair),('clapA',P_clapA),('clapB',P_clapB),('blow',P_blow),('bed',P_bed),('scared',P_scared),('want',P_want),('hold',P_hold)]
 if __name__=='__main__':
     if sys.argv[1]=='look':
         import nv; A,N=start(); S=bpy.context.scene
@@ -73,10 +94,14 @@ if __name__=='__main__':
         l=bpy.data.lights.new('s','SUN'); l.energy=1.6; L=bpy.data.objects.new('s',l); S.collection.objects.link(L); L.rotation_euler=(.7,.5,0); nv.S=S; nv.c=bpy.data.cameras.new('c'); nv.C=bpy.data.objects.new('c',nv.c); S.collection.objects.link(nv.C); S.camera=nv.C
         for i in bpy.data.images:
             if i.size[0]>2048: i.scale(2048,2048)
+        me=bpy.data.meshes.new('cr'); import bmesh; bm=bmesh.new(); bmesh.ops.create_cone(bm,segments=16,radius1=grip.RC,radius2=grip.RC,depth=.142,cap_ends=True); bm.to_mesh(me); CR=bpy.data.objects.new('cr',me); S.collection.objects.link(CR); mm=bpy.data.materials.new('cr'); mm.use_nodes=True; mm.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.7,.02,.02,1); me.materials.append(mm); fl=bpy.data.meshes.new('fl'); fl.from_pydata([(-.22,-.52,.640),(.22,-.52,.640),(.22,-.215,.640),(-.22,-.215,.640)],[],[(0,1,2,3)]); S.collection.objects.link(bpy.data.objects.new('fl',fl))
+        def stick(A,n):
+            c,l_=ring(A); CR.hide_render=n not in('draw','give','keep'); CR.matrix_world=Matrix.Translation(c+Vector(l_).normalized()*.029)@Vector((0,0,1)).rotation_difference(l_).to_matrix().to_4x4()
         import cv2; W=sys.argv[2:] or [p[0] for p in POSES]; rows=[]
         for n in W:
+            [setattr(k,'value',float(k.name=='Grip' and n in('draw','give','keep'))) for k in N.data.shape_keys.key_blocks]
             if n in('Smile','Fright','Basis'): rest(A); [setattr(k,'value',float(k.name==n)) for k in N.data.shape_keys.key_blocks]; nv.shot('/tmp/a.png',(0,-1.2,1.0),(0,0,1.0),150,420,420); nv.shot('/tmp/b.png',(.55,-1.0,1.0),(0,0,1.0),150,420,420)
-            else: rest(A); dict(POSES)[n](A); nv.shot('/tmp/a.png',(1.5,-2.2,1.05),(0,-.15,.68),62,420,420); nv.shot('/tmp/b.png',(-2.4,-1.0,.95),(0,-.15,.68),62,420,420)
+            else: rest(A); dict(POSES)[n](A); stick(A,n); nv.shot('/tmp/a.png',(1.5,-2.2,1.25),(0,-.2,.72),95,420,420); nv.shot('/tmp/b.png',(-2.4,-1.0,1.05),(0,-.2,.72),95,420,420)
             r=np.vstack([cv2.imread('/tmp/a.png'),cv2.imread('/tmp/b.png')]); cv2.putText(r,n,(8,24),0,.7,(0,0,200),2); rows.append(r)
         cv2.imwrite('/tmp/act.jpg',np.hstack(rows))
     else:

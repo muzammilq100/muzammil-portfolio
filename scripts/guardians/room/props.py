@@ -57,12 +57,29 @@ for p in me.polygons:
 bx.name='Matchbox'; me.transform(Matrix.Translation((0,0,Hh/2))); bx.location=(0,0,0)
 # ---- the lock and its key (the key turns about its own length)
 join([lathe('bs',[(0,0),(.112,0),(.112,.05),(.104,.058),(.104,.085),(.092,.098),(.070,.100),(.064,.094),(.030,.094),(.030,.099),(.021,.101),(.021,.06),(0,.06)],(0,0,0),'brass',64,(pi/2,0,0))]+[lathe('sc',[(0,0),(.007,0),(.0075,.002),(.005,.004),(0,.0045)],(cs(a)*.081,-.099,sn(a)*.081),'brass',14,(pi/2,0,0)) for a in np.arange(4)*pi/2+pi/4],'Lock')
-import dogkey   # three Dobermans' heads, from the painting; y is the key's length, the dogs face whoever holds it
-mat('ebony',(.0045,.0042,.0045),rough=.13); hs=dogkey.make(None,None); KS=.197
-for q in hs: q.data.materials.clear(); q.data.materials.append(bpy.data.materials['ebony']); q.data.transform(Matrix.Translation((0,-.150,0))@Matrix.Rotation(pi/2,4,'X')@Matrix.Scale(KS,4)@Matrix.Translation((-.045,-.30,0))); [bpy.context.scene.collection.objects.unlink(q) if 0 else None]
-sh=[lathe('sh',[(0,.03),(.0165,.03),(.0165,-.070),(.0200,-.074),(.0200,-.080),(.0165,-.084),(.0180,-.112),(.0300,-.122),(.0300,-.128),(.0220,-.134),(.0260,-.146),(0,-.146)][::-1],(0,0,0),'ebony',36,(-pi/2,0,0))]
-me=sh[0].data; ys=[v.co.y for v in me.vertices]; print('SHAFT',min(ys),max(ys))
+import dogkey   # three Dobermans' heads, solid, from the painting; y is the key's length, the dogs face whoever holds it
+mat('ebony',(.0045,.0042,.0045),rough=.11); hs=dogkey.make(None,None); KS=.200
+for q in hs: q.data.materials.clear(); q.data.materials.append(bpy.data.materials['ebony']); q.data.transform(Matrix.Translation((0,-.220,0))@Matrix.Rotation(pi/2,4,'X')@Matrix.Scale(KS,4)@Matrix.Translation((-.045,-.30,0)))
+sh=[lathe('sh',[(0,.03),(.0185,.03),(.0185,-.096),(.0250,-.101),(.0250,-.109),(.0195,-.113),(.0165,-.124),(.0150,-.150),(.0145,-.212),(0,-.212)][::-1],(0,0,0),'ebony',36,(-pi/2,0,0))]
 k=join(sh+hs,'Key'); P_=[v.co for v in k.data.vertices]; print('KEY',[round(min(p[i] for p in P_),3) for i in range(3)],[round(max(p[i] for p in P_),3) for i in range(3)])
+# ---- the music box the house stands on: the key and its spring live in here, well under the doors
+o=[]; bx_=lambda sx,sy,z0,z1,m='mah',b=.02:o.append(B('mb',(sx,sy,z1-z0),(0,1.87,(z0+z1)/2),m,b,seg=3))
+ZB=-.93; zc=-.645   # its foot, and the middle of the front
+bx_(5.98,4.90,ZB+.03,-.352); bx_(6.12,5.04,-.372,-.331,b=.018); bx_(6.06,4.98,-.392,-.366,b=.010); bx_(6.16,5.08,ZB,ZB+.052,b=.020); bx_(6.05,4.97,ZB+.046,ZB+.070,b=.009)
+for z in(-.424,ZB+.104): o.append(B('mb',(5.60,.008,.007),(0,1.87-2.45-.001,z),'brass',.0025))
+for x in(-2.80,2.80): o.append(B('mb',(.007,.008,-.424-ZB-.104),(x,1.87-2.45-.001,(-.424+ZB+.104)/2),'brass',.0025))
+o+=[lathe('pl',[(0,.01),(.222,.01),(.226,-.006),(.222,-.014),(.212,-.016),(.206,-.010)],(0,1.87-2.45,zc),'brass',96,(pi/2*0-pi/2*-1*0,0,0)) if 0 else None]
+o=[q for q in o if q]
+pl=lathe('pl',[(.206,.010),(.212,.016),(.222,.014),(.226,.006),(.224,-.01)][::-1],(0,0,0),'brass',96); en=lathe('en',[(.208,.010),(.150,.0125),(0,.013)],(0,0,0),'cream1',96)
+for q in(pl,en): q.data.transform(Matrix.Rotation(pi/2,4,'X')); q.location=(0,1.87-2.45,zc); o.append(q)
+# her name on the step of the house, two small screws
+o.append(B('np',(.40,.016,.092),(0,-.474,-.262),'brass',.007,seg=3)); o+=[lathe('ns',[(0,0),(.008,0),(.0085,.002),(.005,.0045),(0,.005)][::-1],(x,-.482,-.262),'ebony',14,(pi/2,0,0)) for x in(-.182,.182)]
+cu=bpy.data.curves.new('nm','FONT'); cu.body='N O O R'; cu.size=.062; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.extrude=.0022; cu.resolution_u=5
+import glob as _g
+F_=[f for f in _g.glob('/usr/share/fonts/**/*.ttf',recursive=True) if 'Serif' in f and 'Bold' not in f and 'Italic' not in f]; print('FONT',F_[:3]); 
+if F_: cu.font=bpy.data.fonts.load(F_[0])
+to=bpy.data.objects.new('nm',cu); bpy.context.scene.collection.objects.link(to); bpy.context.view_layer.update(); me=bpy.data.meshes.new_from_object(to.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(to); me.materials.clear(); me.materials.append(bpy.data.materials['ebony']); nm=bpy.data.objects.new('nm',me); bpy.context.scene.collection.objects.link(nm); nm.data.transform(Matrix.Translation((0,-.4835,-.262))@Matrix.Rotation(pi/2,4,'X')); me.uv_layers.new(name='UVMap') if not me.uv_layers else None; o.append(nm)
+join(o,'MusicBox')
 # ---- the cupboard: upper doors that open on two shelves
 W2=1.11; D2=.53; h=2.38; o=[]; bo=lambda s,p,m='mah',b=.005:o.append(B('w',s,p,m,b))
 bo((W2+.05,D2+.03,.12),(0,.255-.012,.06),b=.010); bo((W2,D2,.90),(0,D2/2,.55)); bo((.036,D2,h-1.0),(-W2/2+.018,D2/2,1.0+(h-1.0)/2)); bo((.036,D2,h-1.0),(W2/2-.018,D2/2,1.0+(h-1.0)/2)); bo((W2,.02,h-1.0),(0,D2-.01,1.0+(h-1.0)/2)); bo((W2,D2,.05),(0,D2/2,h-.025)); bo((W2-.05,D2-.03,.022),(0,D2/2+.012,1.452)); bo((W2-.05,D2-.03,.022),(0,D2/2+.012,1.012)); bo((W2-.05,.024,.026),(0,.010,1.424))

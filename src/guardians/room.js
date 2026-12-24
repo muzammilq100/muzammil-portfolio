@@ -193,6 +193,7 @@ function act(dt, t) {
 let story = null;
 /** the scene's camera: [place, what it looks at, lens, f-number] for a wide picture; an upright phone sees a little more above and below */
 function aimCamera(c, dt, t) {
+	if (window.__cam) { const k = window.__cam; c.p.set(k[0], k[1], k[2]); c.a.set(k[3], k[4], k[5]); c.mm = k[6]; }   // (a test looks from somewhere else)
 	const a = camera.aspect, k = STILL ? 0 : 1, d = c.p.distanceTo(c.a), s = Math.min(d, 2) * .0035; camera.position.copy(c.p); camera.position.x += Math.sin(t * .31) * s * k; camera.position.y += Math.sin(t * .43 + 1) * s * .7 * k; camera.lookAt(c.a);
 	const hf = 2 * Math.atan(18 / c.mm), base = 2 * Math.atan(Math.tan(hf / 2) / 1.78); let vf = a >= 1.78 ? base : 2 * Math.atan(Math.tan(hf / 2) / a); if (a < 1.78) vf = Math.min(vf, base * (c.tall || 1.75)); camera.fov = MathUtils.radToDeg(clamp(vf, .1, 1.45)); camera.updateProjectionMatrix(); const A = lens.uniforms, f = c.mm / 1000; A.uFocus.value = d; A.uAp.value = Q.has('nodof') ? 0 : Math.min((f / c.n) * f / (Math.max(d, .25) - f) / .036 * 1.78 * .5, .05);
 }

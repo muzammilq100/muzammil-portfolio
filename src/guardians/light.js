@@ -126,7 +126,7 @@ export function baked(o, taps) {
 			  #else
 				day = clamp(vD, 0., 1.); day *= day * 8.; warm = clamp(vW, 0., 1.); warm *= warm * 8.;
 			  #endif
-			  ${o.front2 ? 'day = mix(vec3(.30, .25, .21) * (.75 + .25 * smoothstep(0., 2.7, vWP.y)), day, uOpen);   // (until the shut house has light of its own)' : ''}
+			  ${o.front2 ? 'day *= min(1., .75 / max(lum(day), .001)); day = max(day, vec3(.20, .165, .135) * (.6 + .4 * smoothstep(0., 2.7, vWP.y)));   // (the open left half stands in the sun; not so bright that it blooms)\n\t\t\t  day = mix(vec3(.30, .25, .21) * (.75 + .25 * smoothstep(0., 2.7, vWP.y)), day, uOpen);   // (until the shut house has light of its own)' : ''}
 			  vec3 L = day * uDay ${o.atlas === 'C' ? '' : '* mix(.55, 1., uOpen)'} + warm * uWarm, wn = normalize(vWN);
 			  // the relief of the surface, by the side the light comes from
 			  vec3 to = vWP.z < .1 ? normalize(vec3(2.4, 1.7, -1.5) - vWP) + vec3(-.1, .25, .35) : vec3(-.3, .6, 1.); L *= clamp(1. + 1.15 * dot(normal - nonPerturbedNormal, (viewMatrix * vec4(normalize(to), 0.)).xyz), .35, 1.7);
