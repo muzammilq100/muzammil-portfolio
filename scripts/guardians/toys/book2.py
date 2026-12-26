@@ -36,6 +36,6 @@ for name,fr,bk in(('LeafA','pageR','pageL2'),('LeafB','pageR','pageL3')):
     for k in range(n):
         a,b_=k/n,(k+1)/n; B.quad([(w*a,-H/2*.985,e),(w*b_,-H/2*.985,e),(w*b_,H/2*.985,e),(w*a,H/2*.985,e)],[at(fr,a,0),at(fr,b_,0),at(fr,b_,1),at(fr,a,1)]); B.quad([(w*a,-H/2*.985,-e),(w*b_,-H/2*.985,-e),(w*b_,H/2*.985,-e),(w*a,H/2*.985,-e)],[at(bk,1-a,0),at(bk,1-b_,0),at(bk,1-b_,1),at(bk,1-a,1)],True)
     B.ob(name,root,(0,0,0))
-for name,n,w,x,y,z in(('Pop1Forest','forest',.300,0,.078,.014),('Pop1Walk','walk',.150,.012,-.010,.017),('Pop2Tree','tree',.125,.080,.040,.018),('Pop2Bear','bear',.165,-.078,-.018,.017),('Pop3Bear','bear',.170,.050,.012,.017),('Pop3Lying','lying',.215,-.030,-.056,.017)):
+for name,n,w,x,y,z in(('Pop1Forest','forest',.300,0,.078,.014),('Pop1Walk','walk',.150,.012,-.010,.017),('Pop2Tree','scream',.112,.074,.016,.018),('Pop2Bear','bear',.165,-.078,-.018,.017),('Pop3Bear','fed',.150,.066,.030,.017),('Pop3Lying','lying',.190,-.052,-.058,.017)):
     a=J[n]; h=w*a[5]/a[4]; B=M_(); B.quad([(-w/2,0,0),(w/2,0,0),(w/2,0,h),(-w/2,0,h)],[at(n,0,0),at(n,1,0),at(n,1,1),at(n,0,1)]); o=B.ob(name,root); o.location=(x,y,z); print('B',name,round(h,3))
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath='web/book.glb',use_selection=True,export_animations=False)

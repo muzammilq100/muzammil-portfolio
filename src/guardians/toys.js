@@ -18,10 +18,11 @@ const R = (ax, a) => new Quaternion().setFromAxisAngle(ax, a), two = (a, b, u, v
 export function playThings(things, toys) {
 	// ------------------------------------------------------------ the clown: every limb swings
 	const cl = puppet(toys.clown.children[0]), limbs = { head: [38, 5, 26, .55], hat: [60, 4, 60, 1.1], armL: [75, 5, 95, 1.9], armR: [75, 5, 95, 1.9], legL: [55, 4.5, 80, 1.5], legR: [55, 4.5, 80, 1.5], footL: [120, 7, 50, 1], footR: [120, 7, 50, 1] }, sw = {}; for (const n in limbs) sw[n] = { x: 0, z: 0, vx: 0, vz: 0 }; const last = { p: null, v: new Vector3() }, tmp = new Vector3(), iq = new Quaternion();
-	function clown(dt, droop = 1) {
+	function clown(dt, droop = 1, byCap = false) {
 		const g = toys.clown; if (!last.p) last.p = g.position.clone(); if (dt > 0) { tmp.copy(g.position).sub(last.p).divideScalar(dt); const a = tmp.clone().sub(last.v).divideScalar(dt); last.v.copy(tmp); last.p.copy(g.position); if (a.length() > 60) a.setLength(60); a.y *= .35; a.applyQuaternion(iq.copy(g.quaternion).invert());
 			const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n; for (const k in limbs) { const s = sw[k], [K, C, , gain] = limbs[k], up = k === 'head' ? -1 : 1, side = k.endsWith('L') ? 1 : k.endsWith('R') ? -1 : 0; for (let i = 0; i < n; i++) { s.vx += (-K * s.x - C * s.vx + up * a.z * gain * 1.5) * h; s.vz += (-K * s.z - C * s.vz - up * a.x * gain * 1.5 + side * Math.abs(a.y) * gain * 2.4) * h; s.x += s.vx * h; s.z += s.vz * h; } const m = limbs[k][2] * Math.PI / 180; if (Math.abs(s.x) > m) { s.x = Math.sign(s.x) * m; s.vx *= -.3; } if (Math.abs(s.z) > m) { s.z = Math.sign(s.z) * m; s.vz *= -.3; } if (side && k[0] === 'a') s.z = side > 0 ? Math.max(s.z, -.05) : Math.min(s.z, .05); } }
-		const w = {}; for (const k in limbs) w[k] = R(X, sw[k].x).multiply(R(Z, sw[k].z)); cl.set(w);
+		const w = {}; for (const k in limbs) w[k] = R(X, sw[k].x).multiply(R(Z, sw[k].z)); if (byCap) { w.hat = R(X, 0); w.head = R(X, sw.head.x * .25).multiply(R(Z, sw.head.z * .25)); }   // the cap is pulled straight
+		cl.set(w);
 	}
 	/** sitting down, legs out in front, leaning back a little */
 	const sitClown = () => { still(); cl.set({ legL: R(X, -1.42).multiply(R(Z, .16)), legR: R(X, -1.42).multiply(R(Z, -.16)), head: R(X, .10), armL: R(Z, .10), armR: R(Z, -.10) }); };

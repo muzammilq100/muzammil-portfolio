@@ -13,7 +13,7 @@ function actor(file) {
 	file.scene.traverse((o) => { if (o.isBone) by[o.name] = o; if (o.isMesh) skins.push(o); });
 	for (const c of file.animations) { const a = acts[c.name] = mx.clipAction(c); a.play(); a.setEffectiveWeight(0); }
 	/** [[clip, moment, how much]…] */
-	const TOUCHED = ['Neck', 'Head', 'UpperArm_R', 'Key'].filter((n) => by[n]), raw = {}; for (const n of TOUCHED) raw[n] = by[n].quaternion.clone();   // the mixer only writes what has changed, so what was turned by hand is put back first
+	const TOUCHED = ['Neck', 'Head', 'UpperArm_R', 'Key', 'Eyelid_L', 'Eyelid_R'].filter((n) => by[n]), raw = {}; for (const n of TOUCHED) raw[n] = by[n].quaternion.clone();   // the mixer only writes what has changed, so what was turned by hand is put back first
 	const show = (L) => { for (const n of TOUCHED) by[n].quaternion.copy(raw[n]); for (const n in acts) acts[n].setEffectiveWeight(0); let w = 0; for (const [, , k = 1] of L) w += k; for (const [n, t, k = 1] of L) { const a = acts[n], d = a.getClip().duration; a.enabled = true; a.setEffectiveWeight(k / w); a.time = clamp(t, 0, d - 1e-4); } mx.update(0); for (const n of TOUCHED) raw[n].copy(by[n].quaternion); };
 	/** turn a bone by q, given in the room's directions */
 	const spin = (b, q) => { b.updateWorldMatrix(true, false); b.getWorldQuaternion(q1).premultiply(q); b.parent.getWorldQuaternion(q2); b.quaternion.copy(q2.invert().multiply(q1)); };
@@ -47,4 +47,29 @@ export function makeClown(file) {
 	const clear = (n, t) => n === 'Dance' ? 6 * Math.max(bump(t, 0, .5), bump(t, 4, .5)) - 9 * bump(t, 3.06, .5) : n === 'StandUp' ? 6 * clamp((t - 2) / .8, 0, 1) : n === 'Freeze' || n === 'LookAtYou' ? 6 : 0;
 	function show(L) { A.show(L); let d = 0, w = 0; for (const [n, t, k = 1] of L) { d += clear(n, t) * k; w += k; } d /= w; if (d) { g.updateMatrixWorld(true); by.Chest.getWorldQuaternion(q3); const ax = new Vector3(0, 0, -1).applyQuaternion(q3); A.spin(by.UpperArm_R, new Quaternion().setFromAxisAngle(ax, d * deg)); } g.updateMatrixWorld(true); }
 	return { ...A, show, sad: (k) => { for (const [o, i] of sad) o.morphTargetInfluences[i] = k; } };
+}
+
+/** iron and old paint. Front wheels first; line(s) -> [x, y, heading] in the model's measures (x across, y into the room) */
+export function makeTrain(file, lit) {
+	const g = new Group(), part = (n) => file.scene.children.find((o) => o.name.startsWith(n)), eng = part('Engine'), car = part('Carriage'), cars = [eng, car, car.clone(true), car.clone(true)], wheels = []; for (const c of cars) { g.add(c); c.position.set(0, 0, 0); c.traverse((o) => { if (/^(Engine|Carriage)Wheel/.test(o.name) && !/^(Engine|Carriage)Wheel/.test(o.parent.name)) wheels.push(o); }); } g.visible = false; cars[3].visible = false;
+	const find = (r, n) => { let q = null; r.traverse((o) => { if (o.name === n || (o.isMesh && o.parent.name === n)) q ||= o; }); return q; }, lamp = find(eng, 'Lamp'), pupil = find(eng, 'Pupil'), px = pupil.position.clone(); lamp.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); lit(o.material); o.material.emissive.setRGB(1, .72, .34); o.material.emissiveIntensity = 0; } });
+	const GAP = [0, .135, .262, .389]; let run = null; const roll = (d) => { for (const w of wheels) w.rotation.z -= d / .0165; };
+	return { g, cars, wheels, lamp, pupil, GAP, roll,
+		/** standing in a row, the engine at the middle */ flat() { cars.forEach((c, i) => { c.scale.setScalar(1); c.position.set(-GAP[i], 0, 0); c.rotation.set(0, 0, 0); }); run = null; },
+		along(line, s, size, y = 0) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); cars.forEach((c, i) => { const [x, yy, a] = line(s - GAP[i] * size); c.scale.setScalar(size); c.position.set(x, y, -yy); c.rotation.set(0, a, 0); }); if (run !== null) roll((s - run) / size); run = s; g.updateMatrixWorld(true); },
+		light(k) { lamp.traverse((o) => { if (o.isMesh) o.material.emissiveIntensity = k * 3.4; }); }, coal(v, i) { cars.forEach((c, j) => { if (j === 0 || (i !== undefined && i !== j)) return; c.traverse((o) => { if (o.name.startsWith('Coal')) o.visible = v; }); }); },
+		/** the eye turned to a point */ gaze(at, k = 1) { eng.updateMatrixWorld(true); const v = eng.worldToLocal(at.clone()).sub(new Vector3(.066, .0735, 0)).normalize(); pupil.position.set(px.x - (v.z * v.z + (v.y - 0) ** 2) * .001 * k, px.y + clamp(v.y, -1, 1) * .0042 * k, px.z + clamp(v.z, -1, 1) * .0042 * k); }, eye: () => eng.localToWorld(new Vector3(.069, .0735, 0)) };
+}
+
+/** a wood, a bear in jointed pieces with something looking out of him, a girl who lies still */
+export function makeBook(file) {
+	const g = new Group(); g.add(file.scene); g.visible = false; const p = {}; file.scene.traverse((o) => { for (const n of ['Book15Pages', 'Wood', 'BearHead', 'BearEyes', 'BearArmL', 'BearArmR', 'Bear', 'Girl']) if (o.name === n) p[n] ||= o; if (o.isMesh) { o.material.alphaTest = .5; o.material.transparent = false; o.material.depthWrite = true; o.material.side = 2; } }); const e0 = p.BearEyes.position.clone();
+	/** up: 0 lying in the page, 1 standing; lean: over her, towards the reader; yaw, nod, tilt: his head; ex, ey: his eyes; arms: 0 hanging, 1 stretched out to the front; swing: to the sides */
+	const pose = ({ up = 1, lean = 0, yaw = 0, nod = 0, tilt = 0, ex = 0, ey = 0, armL = 0, armR = 0, swing = 0, wood = 1 } = {}) => {
+		p.Bear.rotation.x = -Math.PI / 2 * (1 - up) * .985 + lean; p.Bear.visible = up > .01; p.Wood.rotation.x = -Math.PI / 2 * (1 - wood) * .985; p.BearHead.rotation.set(nod, yaw, tilt, 'YXZ'); p.BearEyes.position.set(e0.x + clamp(ex, -1, 1) * .0017, e0.y + clamp(ey, -1, 1) * .0012, e0.z);
+		for (const [n, k, s] of [['BearArmL', armL, 1], ['BearArmR', armR, -1]]) p[n].rotation.set(-k * 1.45, 0, s * (.10 + swing), 'XYZ'); g.updateMatrixWorld(true);
+	};
+	/** how far his head must turn to face a point */
+	const towards = (at) => { p.Bear.updateWorldMatrix(true, false); const v = p.Bear.worldToLocal(at.clone()).sub(p.BearHead.position); return { yaw: Math.atan2(v.x, v.z), nod: -Math.atan2(v.y, Math.hypot(v.x, v.z)) }; };
+	return { g, p, pose, towards, eye: () => { g.updateMatrixWorld(true); return p.BearHead.localToWorld(new Vector3(0, .036, .01)); }, paw: (s) => p[s > 0 ? 'BearArmL' : 'BearArmR'].localToWorld(new Vector3(0, -.09, .004)) };
 }

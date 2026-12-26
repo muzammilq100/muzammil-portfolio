@@ -59,6 +59,44 @@ def bear():
     fur(c,P,L,1300,34,.7); fur(c,P,D,900,34,.8); fur(c,[(600,240,280,60)],'9a6c4c',360,30,.5)
     for x in(390,425,460,815,850,885): stroke(c,[(x,672),(x-6,692)],'d8c6a6',7)
     return s
+def scream():
+    """the friend who screams: arms up, the mouth as wide as it goes"""
+    s,c=S(760,1000); T='b8472f'; sk='d9a27c'
+    for k in range(26):
+        a=-math.pi/2+(k-12.5)*.135; r0=250+(k%2)*26; r1=r0+(74 if k%2 else 46); stroke(c,[(380+r0*math.cos(a),400+r0*math.sin(a)*1.06),(380+r1*math.cos(a),400+r1*math.sin(a)*1.06)],'f2dfb4',11,.95)
+    stroke(c,[(350,770),(330,870),(300,950)],'2f3f5c',50); stroke(c,[(412,770),(440,860),(470,950)],'3c4a63',50); ell(c,284,964,42,22,'3a231a'); ell(c,490,964,42,22,'3a231a')
+    blob(c,[(300,570),(460,570),(478,690),(470,800),(292,800),(284,690)],T)
+    for y in(610,656,702,750): stroke(c,[(288,y),(380,y+11),(474,y)],'e2c58d',11,.85)
+    stroke(c,[(306,596),(226,560),(204,470)],T,42); stroke(c,[(454,596),(536,560),(556,470)],T,42)
+    for x,f in((202,-1),(558,1)):
+        ell(c,x,446,23,24,sk)
+        for d in(-.7,-.2,.3,.8): stroke(c,[(x,440),(x+36*math.sin(d),440-38*math.cos(d))],sk,12)
+    ell(c,380,440,104,110,sk); blob(c,[(272,440),(268,360),(310,300),(350,316),(372,280),(404,314),(446,290),(484,350),(490,440),(466,384),(424,366),(380,372),(330,366),(292,388)],'2a1a14')
+    for x in(342,420): ell(c,x,420,23,28,'fbf3e4'); ell(c,x,424,8,10,'20140f'); 
+    stroke(c,[(316,384),(340,372),(362,380)],'2a1a14',8); stroke(c,[(400,380),(424,372),(446,384)],'2a1a14',8)
+    ell(c,381,500,36,45,'5c1a18'); ell(c,381,524,23,18,'b8524a'); blob(c,[(356,468),(381,460),(406,468),(400,478),(362,478)],'fbf3e4'); ell(c,300,470,20,13,'d97f63',0,.5); ell(c,462,470,20,13,'d97f63',0,.5)
+    for i in range(150): x=R.uniform(200,570); h=R.uniform(18,46); stroke(c,[(x,1000),(x+R.uniform(-10,10),1000-h)],R.choice(('35553a','4f7543','6b8f4f','83a45a')),R.uniform(4,6),.95)
+    return s
+def fed():
+    """the bear afterwards: sitting, very full, her striped scarf and one shoe still to go"""
+    s,c=S(900,900); B='4a2f22'; D='2e1c14'; L='6f4a35'
+    ell(c,250,800,120,74,D,-.12); ell(c,650,800,120,74,D,.12); ell(c,188,806,52,56,'8a5f47',-.1); ell(c,712,806,52,56,'8a5f47',.1)
+    blob(c,[(450,330),(600,400),(700,560),(690,720),(570,830),(450,850),(330,830),(210,720),(200,560),(300,400)],B); ell(c,450,650,190,176,L); ell(c,450,660,168,152,'8a5f47',0,.75)
+    stroke(c,[(330,470),(236,560),(330,640)],B,92); stroke(c,[(570,470),(664,560),(570,640)],B,92); ell(c,344,642,50,44,D); ell(c,556,642,50,44,D)
+    for x in(322,344,366,534,556,578): stroke(c,[(x,662),(x+(450-x)*.10,688)],'d8c6a6',8)
+    ell(c,306,150,58,56,B); ell(c,308,156,32,31,'8a5f47'); ell(c,594,150,58,56,B); ell(c,592,156,32,31,'8a5f47')
+    blob(c,[(450,110),(572,140),(640,250),(628,360),(540,430),(450,444),(360,430),(272,360),(260,250),(328,140)],B); ell(c,330,350,66,54,L); ell(c,570,350,66,54,L)
+    fur(c,[(450,600,230,220),(450,270,160,140),(250,560,50,80),(650,560,50,80)],L,1000,32,1.5); fur(c,[(450,720,220,110),(450,390,150,40)],D,520,32,1.5)
+    ell(c,450,650,150,140,'9a6c4c',0,.5); ell(c,450,336,104,72,L); ell(c,450,296,40,26,'120b08'); ell(c,438,288,11,6,'6a5548')
+    for x in(366,534): ell(c,x,244,17,19,'0e0806'); ell(c,x-4,238,6,6,'ffffff'); stroke(c,[(x-32,214),(x,204),(x+32,214)],D,10)
+    stroke(c,[(366,372),(410,394),(450,386),(490,394),(534,372)],'1c110c',9)
+    # what is left of her, hanging from his mouth
+    blob(c,[(470,384),(506,384),(520,440),(508,520),(524,580),(474,586),(478,520),(466,440)],'b8472f')
+    for y in(412,446,480,514,548): stroke(c,[(470,y),(516,y+3)],'e2c58d',10,.9)
+    for x in(478,492,506,518): stroke(c,[(x,582),(x+3,606)],'b8472f',6)
+    ell(c,800,850,58,28,'3a231a',-.06); blob(c,[(752,846),(758,800),(796,796),(810,832)],'3a231a'); stroke(c,[(764,812),(796,810)],'e2c58d',7)
+    for i in range(170): x=R.uniform(80,860); h=R.uniform(18,44); stroke(c,[(x,900),(x+R.uniform(-10,10),900-h)],R.choice(('35553a','4f7543','6b8f4f','83a45a')),R.uniform(4,6),.95)
+    return s
 def lying():
     s,c=S(1100,330)
     blob(c,[(0,330),(0,262),(200,240),(520,254),(820,238),(1100,262),(1100,330)],'46683f'); 
@@ -76,7 +114,7 @@ def finish(s,border=13,seed=1):
     a=arr(s); p=border+4; a=cv2.copyMakeBorder(a,p,2,p,p,cv2.BORDER_CONSTANT,value=0); m=(a[...,3]>.5).astype(np.uint8); d=cv2.dilate(m,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*border+1,)*2)); al=cv2.GaussianBlur(d.astype(np.float32),(0,0),1.1); h,w=al.shape
     r=np.random.default_rng(seed); g=cv2.GaussianBlur(r.normal(0,1,(h,w)).astype(np.float32),(0,0),1.2)*.05+cv2.resize(r.normal(0,1,(h//40+2,w//40+2)).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)*.035
     base=np.array([.72,.84,.90],np.float32); rgb=a[...,:3]*a[...,3:]+base*(1-a[...,3:]); rgb=rgb*(1+g[...,None]); rgb=rgb*.94+np.array([.015,.03,.045],np.float32); return np.dstack([np.clip(rgb,0,1),np.clip(al*1.6-.3,0,1)])
-TXT={'L':('','Two friends','went walking','in the wood.'),'L2':('','A bear came.','','One of them','climbed a tree.'),'L3':('The other','lay very still.','','The bear sniffed her','and went away.')}
+TXT={'L':('','Two friends','went walking','in the wood.'),'L2':('','A bear came.','','One of them','screamed.'),'L3':('So the bear','ate him.','','The other','lay very still.')}
 def page(kind):
     s,c=S(620,820); col(c,'ead9b8'); c.paint(); col(c,'b08a50',.8); c.set_line_width(5); c.rectangle(34,34,552,752); c.stroke(); c.set_line_width(2); c.rectangle(46,46,528,728); c.stroke()
     if kind in TXT:
@@ -114,7 +152,7 @@ def front():
     a=arr(s)[...,:3]; r=np.random.default_rng(6); a*=1+cv2.GaussianBlur(r.normal(0,1,(840,620)).astype(np.float32),(0,0),1)[...,None]*.12; return np.dstack([np.clip(a,0,1),np.ones((840,620),np.float32)])
 def cover():
     s,c=S(620,420); col(c,'5b1c1c'); c.paint(); col(c,'c79a4a'); c.set_line_width(7); c.rectangle(26,26,568,368); c.stroke(); a=arr(s)[...,:3]; r=np.random.default_rng(5); a*=1+cv2.GaussianBlur(r.normal(0,1,(420,620)).astype(np.float32),(0,0),1)[...,None]*.12; return np.dstack([np.clip(a,0,1),np.ones((420,620),np.float32)])
-W=2560; H=3000; A=np.zeros((H,W,4),np.float32); A[...,:3]=(.72,.84,.90); P={}
-for n,im,x,y in (('forest',finish(forest()),0,0),('tree',finish(tree(),seed=2),1560,0),('bear',finish(bear(),seed=3),0,800),('lying',finish(lying(),seed=4),0,1560),('pageL',page('L'),1160,1300),('pageR',page('R'),1800,1300),('cover',cover(),0,2000),('walk',finish(walk(),9,5),1043,810),('pageL2',page('L2'),640,2136),('pageL3',page('L3'),1270,2136),('front',front(),1900,2136)):
+W=2560; H=3080; A=np.zeros((H,W,4),np.float32); A[...,:3]=(.72,.84,.90); P={}
+for n,im,x,y in (('forest',finish(forest()),0,0),('scream',finish(scream(),seed=2),1560,0),('fed',cv2.resize(finish(fed(),seed=8),(626,616),interpolation=cv2.INTER_AREA),0,2440),('bear',finish(bear(),seed=3),0,800),('lying',finish(lying(),seed=4),0,1560),('pageL',page('L'),1160,1300),('pageR',page('R'),1800,1300),('cover',cover(),0,2000),('walk',finish(walk(),9,5),1043,810),('pageL2',page('L2'),640,2136),('pageL3',page('L3'),1270,2136),('front',front(),1900,2136)):
     h,w=im.shape[:2]; print(n,x,y,w,h); assert x+w<=W and y+h<=H; A[y:y+h,x:x+w]=im; P[n]=(x/W,1-(y+h)/H,(x+w)/W,1-y/H,w,h)
-cv2.imwrite('book.png',(A*255).astype(np.uint8)); import json; json.dump(P,open('book.json','w')); v=A[...,:3]*A[...,3:]+.45*(1-A[...,3:]); cv2.imwrite('book_v.jpg',cv2.resize((v*255).astype(np.uint8),(1280,1500),interpolation=cv2.INTER_AREA))
+cv2.imwrite('book.png',(A*255).astype(np.uint8)); import json; json.dump(P,open('book.json','w')); v=A[...,:3]*A[...,3:]+.45*(1-A[...,3:]); cv2.imwrite('book_v.jpg',cv2.resize((v*255).astype(np.uint8),(1280,1540),interpolation=cv2.INTER_AREA))

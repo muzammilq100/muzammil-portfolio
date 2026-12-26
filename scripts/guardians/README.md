@@ -42,3 +42,12 @@ The key is three Dobermans traced from the painting (`room/dogkey.py`). Jointed 
 The clown and elephant of scene two are the supplied `clown15.glb` and `elephant15.glb` with their own clips (`src/guardians/toys15.js` shows them at any moment and holds the head on the camera). `toys15/`: `a.py` finds the clown's parts, `cl.py` lays the collar over the shoulders, `cl2.py` checks where his hands touch him, `build.py` writes the file. The elephant's plates are pushed the last millimetres together at each strike.
 
 The monkey of scene two is the supplied `monkey15.glb`; `monkey15/grin.py` adds his shapes Grin and Long, `src/guardians/monkey15.js` moves him. The words are in Cinzel and come letter by letter (`spell` in the page).
+
+## Scene three (twenty-two)
+
+`src/guardians/scene3.js`. Open it with `?scene=3&toy=clown|elephant|train|monkey|book`. Noor at 22: `noor22/` (`rig22`, `act22`, `icp22`, `col22`). Easel, painting, phone, flowers, her drawing, and the train and storybook of scenes two and three: `room3/`.
+
+## Checks
+
+A page opened with `?hold` stands still. `pictures.py` takes pictures of chosen moments (`S=1|2|3`), `touch.py` measures what passes through what, `playf.py laptop|phone <toy> <scene>` plays everything to the end.
+On the bed in scene one everything is written as if she sat square to the room; three frames (`rigs` in `scene1.js`) turn it into the corner. Her giggles: `giggle.py`. The clock: `room/clocks.py`.

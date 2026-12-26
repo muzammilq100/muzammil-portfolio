@@ -99,6 +99,7 @@ async function house() {
 		if (!mats[id]) {
 			const t = TEX[k], a = { atlas, front2, thin: thin ? (k === 'lace' ? .5 : .16) : 0, metal: k === 'metal', alpha: k === 'lace' || k === 'glass', opacity: k === 'glass' ? .07 : 0, glow: glow[k] };
 			if (t) { a.map = await P(t[0]); if (t[1]) a.nr = await P(t[1], true); a.rmap = !!t[2]; a.relief = t[3]; }
+			if (k === 'clock') { things.clock = { value: a.map, six: a.map, five: await P('clock555') }; a.uniforms = { tMap: things.clock }; }
 			if (thin) { a.uniforms = { uWind: wind }; a.vpars = 'uniform float uWind;'; a.vert = `{ vec3 w = (modelMatrix * vec4(position, 1.)).xyz; float k = smoothstep(2.25, ${k === 'lace' ? '.9' : '.2'}, w.y); transformed.x -= ${k === 'lace' ? '.030' : '.010'} * k * (.6 + .6 * sin(uWind * .9 + w.z * 2.2) + .25 * sin(uWind * 2.3 + w.z * 7. + w.y * 2.)); }`; }
 			mats[id] = baked(a, TAPS);
 		}
@@ -195,7 +196,7 @@ let story = null;
 function aimCamera(c, dt, t) {
 	if (window.__cam) { const k = window.__cam; c.p.set(k[0], k[1], k[2]); c.a.set(k[3], k[4], k[5]); c.mm = k[6]; }   // (a test looks from somewhere else)
 	const a = camera.aspect, k = STILL ? 0 : 1, d = c.p.distanceTo(c.a), s = Math.min(d, 2) * .0035; camera.position.copy(c.p); camera.position.x += Math.sin(t * .31) * s * k; camera.position.y += Math.sin(t * .43 + 1) * s * .7 * k; camera.lookAt(c.a);
-	const hf = 2 * Math.atan(18 / c.mm), base = 2 * Math.atan(Math.tan(hf / 2) / 1.78); let vf = a >= 1.78 ? base : 2 * Math.atan(Math.tan(hf / 2) / a); if (a < 1.78) vf = Math.min(vf, base * (c.tall || 1.75)); camera.fov = MathUtils.radToDeg(clamp(vf, .1, 1.45)); camera.updateProjectionMatrix(); const A = lens.uniforms, f = c.mm / 1000; A.uFocus.value = d; A.uAp.value = Q.has('nodof') ? 0 : Math.min((f / c.n) * f / (Math.max(d, .25) - f) / .036 * 1.78 * .5, .05);
+	const hf = 2 * Math.atan(18 / c.mm), base = 2 * Math.atan(Math.tan(hf / 2) / 1.78); let vf = a >= 1.78 ? base : 2 * Math.atan(Math.tan(hf / 2) / a); if (a < 1.78) vf = Math.min(vf, base * (c.tall || 1.75)); camera.fov = MathUtils.radToDeg(clamp(vf, .1, 1.45)); camera.updateProjectionMatrix(); const A = lens.uniforms, f = c.mm / 1000, z = c.f ? c.focus.dot(camera.getWorldDirection(tmp2)) - camera.position.dot(tmp2) : d, fd = things.fd = dt && c.f ? damp(things.fd ?? d, z, 5, dt) : c.f ? z : d; A.uFocus.value = fd; A.uAp.value = Q.has('nodof') ? 0 : Math.min((f / c.n) * f / (Math.max(fd, .25) - f) / .036 * 1.78 * .5, .05);
 }
 function draw(dt, t) { act(dt, t); if (story) story.run(dt, t); else moveCamera(dt, t); if (things.dust) things.dust.material.uniforms.uH.value = innerHeight * PR.now / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2)); if (sun && (!things.lastSun || t - things.lastSun > (PHONE ? .06 : .03) || dt === 0)) { things.lastSun = t; sun.moving(scene); contact(scene); } renderer.info.reset(); lens.uniforms.tDepth.value = composer.readBuffer.depthTexture; lens.uniforms.uDark.value = things.night ?? damp(lens.uniforms.uDark.value, things.ready ? 0 : 1, 2.2, dt); composer.render(dt); }
 
@@ -204,9 +205,9 @@ let slow = 0, fast = 0, last = 0; function tune(ms) { slow = ms > 24 ? slow + 1 
 
 const bar = document.getElementById('key'); let shown = 0; manager.onProgress = (_, a, b) => { shown = Math.max(shown, a / Math.max(b, 62)); bar.style.setProperty('--k', Math.min(1, shown)); };
 async function start() {
-	const [env] = await Promise.all([loadReflections(renderer, './lm/env.png'), loadAir('./lm/probes.bin'), house(), people()]); scene.environment = env; air(); if (!LOOK) { story = sceneOne({ things, toys, live, camera, world, TAPS, PHONE, STILL, noor: things.noorFile, props: things.propsFile.scene, texture, aimCamera, canvas: cv, dark: (v) => { things.night = v; }, sun: () => sun }); things.more = Promise.all([gltf.loadAsync(`./models${L}/noor15.glb`), gltf.loadAsync(`./models${L}/props2.glb`), ...['monkey15', 'elephant15', 'clown15'].map((n) => gltf.loadAsync(`./models${L}/${n}.glb`))]).then(([a, b, ape, el, cl]) => { story.second(a, b.scene, { ape, el, cl }); }); document.body.classList.add('story'); }
+	const [env] = await Promise.all([loadReflections(renderer, './lm/env.png'), loadAir('./lm/probes.bin'), house(), people()]); scene.environment = env; air(); if (!LOOK) { story = sceneOne({ things, toys, live, camera, world, TAPS, PHONE, STILL, noor: things.noorFile, props: things.propsFile.scene, texture, aimCamera, canvas: cv, dark: (v) => { things.night = v; }, sun: () => sun }); things.more = Promise.all([gltf.loadAsync(`./models${L}/noor15.glb`), gltf.loadAsync(`./models${L}/props2.glb`), ...['monkey15', 'elephant15', 'clown15', 'train15', 'book15'].map((n) => gltf.loadAsync(`./models${L}/${n}.glb`))]).then(([a, b, ape, el, cl, tr, bk]) => { story.second(a, b.scene, { ape, el, cl, tr, bk }); return Promise.all(['noor22', 'props3'].map((n) => gltf.loadAsync(`./models${L}/${n}.glb`))); }).then(([n, q]) => { story.third(n, q.scene); }); document.body.classList.add('story'); }
 	world.updateMatrixWorld(true); sun = makeSun(renderer, PHONE ? 1536 : 2048); contact = makeContact(renderer); sun.house(things.casters);
-	if (Q.has('hold') || Q.get('scene') === '2') await things.more;
+	if (Q.has('hold') || /^[23]$/.test(Q.get('scene'))) await things.more;
 	act(0, 0); if (story) story.run(0, 0); else go('out', .01); await renderer.compileAsync(scene, camera); things.ready = !0; bar.style.setProperty('--k', 1); document.body.classList.add('ready');
 	document.getElementById('begin').addEventListener('click', () => { if (story && story.T.i < 0) { document.getElementById('begin').blur(); story.begin(); } }); document.getElementById('again').addEventListener('click', () => location.reload());
 	if (Q.has('hold')) { things.held = true; return; }
