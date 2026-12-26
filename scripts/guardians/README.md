@@ -47,6 +47,11 @@ The monkey of scene two is the supplied `monkey15.glb`; `monkey15/grin.py` adds 
 
 `src/guardians/scene3.js`. Open it with `?scene=3&toy=clown|elephant|train|monkey|book`. Noor at 22: `noor22/` (`rig22`, `act22`, `icp22`, `col22`). Easel, painting, phone, flowers, her drawing, and the train and storybook of scenes two and three: `room3/`.
 
+### Her faces at twenty-two
+
+`face22/f.py`, from the Facial Action Coding System: Smile (6+12), Painted (12 alone), Sad (1+4+15+17), Fright, Down. Her mouth and eyes are 4 mm off the middle of the model (`XC`). `face22.mjs dump`, `imp.py`, `mk.py`, `face22.mjs write` puts them into the packed file.
+Black paint on the walls: `room3/mania.py` -> `mania.ktx2`, drawn in `tearable()` in `room.js`. In both3 his eyes light, and lightning follows (`lightEyes`, `strike` in `scene3.js`).
+
 ## Checks
 
 A page opened with `?hold` stands still. `pictures.py` takes pictures of chosen moments (`S=1|2|3`), `touch.py` measures what passes through what, `playf.py laptop|phone <toy> <scene>` plays everything to the end.
@@ -64,7 +69,8 @@ Open it with `?scene=4`. Only the clown has a scene four; the other toys stop af
 - `src/guardians/scene4.js`: the moments, in order: dark4 open4 leak4 hands4 face4 kid4 laugh4 stop4 cry4 ask4 choose4, then give4 or free4, then back4 dogs4 paint4. Ten seconds to choose; when they run out he chooses, and it is give4.
 - `actors30.js`: Noor at thirty (`makeDoll`), the scary clown (`makeScary`), her daughter (`makeChild`), the Dobermans (`makeDogs`), the lamps of the dark (`night`, `LAMPS`; also what lights the child in the corridor).
 - `storm.js`: rain, lightning, four leaks, the bowl, the water on the floor. `corridor.js`: what is outside the door, only there while the door is open.
-- What the laughing covered is kept in `missed` and written under the painting at the end.
+- Who knocks is a secret: the only words are `WISH` ("Happy 30th Birthday, M....."), no feet show under the door, and the knock is anybody's. `WHOLE` ("... Mama.") comes when she is seen, and under the painting.
+- Recordings (all CC0, `cut30.py`): laughlong30, sobs30, weep30, clown30_1..3, thunder30. The rain steps back (`aside` in `sound.js`) while a voice is heard. `check4/hear.py` records what the page plays and measures it.
 
 How it was made: Noor at thirty `noor30/` (`rig30`, `act30`, `col30`). The daughter is the doll of scene one, unchanged as a file: `girl7/` paints her clothes (`unpack.mjs`, `look.py`, `paint.py` -> `girl7.ktx2`), and `makeChild` makes her thinner, tears the hem and lets the hair out. The clown: `clown30/`. The dogs: `dog.mjs`, from Doberman-fur-working-files.
 Checks: `check4/`: `chrome.sh` starts a browser, `q.py open 'scene=4&nodof'`, `q.py shot name choose4@4 ...` (`SIZE=390x844`, `scene=4&lite` for the phone), `hit.py` the dogs against her, `hit2.py` the clown against her, `e2e.js` all three roads.
