@@ -1,0 +1,6 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dequantize } from '@gltf-transform/functions'; import { MeshoptDecoder } from 'meshoptimizer'; import fs from 'fs';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const d = await io.read(process.argv[2]); const out = process.argv[3];
+for (const [i, t] of d.getRoot().listTextures().entries()) { fs.writeFileSync(`${out}/t${i}.ktx2`, t.getImage()); console.log(i, t.getName(), t.getMimeType(), t.listParents().map((p) => p.propertyType)); }
+for (const m of d.getRoot().listMaterials()) { console.log(m.getName(), m.getBaseColorTexture()?.getName(), m.getNormalTexture()?.getName(), m.getMetallicRoughnessTexture()?.getName(), m.getRoughnessFactor()); m.setBaseColorTexture(null).setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null); }
+for (const t of d.getRoot().listTextures()) t.dispose(); await d.transform(dequantize()); for (const e of d.getRoot().listExtensionsUsed()) if (/meshopt|basisu|quant/i.test(e.extensionName)) e.dispose(); await io.write(`${out}/n.glb`, d);

@@ -58,6 +58,14 @@ On the bed in scene one everything is written as if she sat square to the room; 
 The two halves of the front were modelled open: what is put on them is placed in a group turned back by 104 degrees.
 Her pictures at twenty-two are his own paintings: `hers1`..`hers6` and `painting22` (the easel). `fx.laugh(v)`, called every picture, plays his laugh recordings whole and lowers the music; `laughlong.py` made them.
 
-## Scene four
+## Scene four (thirty, the clown)
 
-The scary clown: `clown30/` (`look` → `base` → `maps` → `skin`, `cloth`, `captex` → `exp`; `cine` for pictures). Clips Standing, Looking, Crouching, Screamer, Crawling; bones Hat1, Hat2, Yarn_L, Yarn_R are free to move. He is not in the page yet.
+Open it with `?scene=4`. Only the clown has a scene four; the other toys stop after scene three. If its files do not arrive, the story ends after scene three.
+- `src/guardians/scene4.js`: the moments, in order: dark4 open4 leak4 hands4 face4 kid4 laugh4 stop4 cry4 ask4 choose4, then give4 or free4, then back4 dogs4 paint4. Ten seconds to choose; when they run out he chooses, and it is give4.
+- `actors30.js`: Noor at thirty (`makeDoll`), the scary clown (`makeScary`), her daughter (`makeChild`), the Dobermans (`makeDogs`), the lamps of the dark (`night`, `LAMPS`; also what lights the child in the corridor).
+- `storm.js`: rain, lightning, four leaks, the bowl, the water on the floor. `corridor.js`: what is outside the door, only there while the door is open.
+- What the laughing covered is kept in `missed` and written under the painting at the end.
+
+How it was made: Noor at thirty `noor30/` (`rig30`, `act30`, `col30`). The daughter is the doll of scene one, unchanged as a file: `girl7/` paints her clothes (`unpack.mjs`, `look.py`, `paint.py` -> `girl7.ktx2`), and `makeChild` makes her thinner, tears the hem and lets the hair out. The clown: `clown30/`. The dogs: `dog.mjs`, from Doberman-fur-working-files.
+Checks: `check4/`: `chrome.sh` starts a browser, `q.py open 'scene=4&nodof'`, `q.py shot name choose4@4 ...` (`SIZE=390x844`, `scene=4&lite` for the phone), `hit.py` the dogs against her, `hit2.py` the clown against her, `e2e.js` all three roads.
+Each dog is moved towards the lens and made smaller by the same amount (`near`): the picture is the same and nobody stands inside anybody.
