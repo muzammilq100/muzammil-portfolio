@@ -51,3 +51,13 @@ The monkey of scene two is the supplied `monkey15.glb`; `monkey15/grin.py` adds 
 
 A page opened with `?hold` stands still. `pictures.py` takes pictures of chosen moments (`S=1|2|3`), `touch.py` measures what passes through what, `playf.py laptop|phone <toy> <scene>` plays everything to the end.
 On the bed in scene one everything is written as if she sat square to the room; three frames (`rigs` in `scene1.js`) turn it into the corner. Her laughs, the knock and the blow are recordings he supplied, cut by `sounds.py`. At twenty-two the wallpaper tears are the list `TEARS` in `room.js`, and the unmade bed, hanging paper and drawn curtains are `decay()` in `scene3.js`. The clock: `room/clocks.py`.
+
+## The years outside
+
+`src/guardians/weather.js`: `age` is 0 in scene one, .4 in scene two, 1 from scene three; `weathered()` peels the paint, `overgrown()` adds the dead rose, leaves, fallen shingles and webs. `moon` is a little cold light on the shut house.
+The two halves of the front were modelled open: what is put on them is placed in a group turned back by 104 degrees.
+Her pictures at twenty-two are his own paintings: `hers1`..`hers6` and `painting22` (the easel). `fx.laugh(v)`, called every picture, plays his laugh recordings whole and lowers the music; `laughlong.py` made them.
+
+## Scene four
+
+The scary clown: `clown30/` (`look` → `base` → `maps` → `skin`, `cloth`, `captex` → `exp`; `cine` for pictures). Clips Standing, Looking, Crouching, Screamer, Crawling; bones Hat1, Hat2, Yarn_L, Yarn_R are free to move. He is not in the page yet.
