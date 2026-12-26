@@ -80,9 +80,23 @@ function moveCamera(dt, time) {
 }
 
 // ------------------------------------------------------------------ the house
-const world = new Group(); scene.add(world); const things = {}, glow = { shade: { value: new Color(1, .16, .06).multiplyScalar(.55) }, bulb: { value: new Color(1, .72, .38).multiplyScalar(14) }, ember: { value: new Color(1, .22, .03).multiplyScalar(5) } };
+const world = new Group(); scene.add(world); const things_ = {}, things = things_, glow = { shade: { value: new Color(1, .16, .06).multiplyScalar(.55) }, bulb: { value: new Color(1, .72, .38).multiplyScalar(14) }, ember: { value: new Color(1, .22, .03).multiplyScalar(5) } };
 const TEX = { mah: ['mahogany', 'mahogany', 1, 1], floor: ['floor', 'floor', 1, .7], oak: ['oak', 'oak', 1, .5], walnut: ['walnut', 'walnut', 1, .5], trim: ['creampaint', 'painted', 0, .35], plaster: ['creampaint'], paper: ['wallpaper', 'wallpaper', 0, .6], redpaint: ['redpaint', 'painted', 0, .5], shingle: ['shingle', 'shingle', 0, 1], rug: ['rug', 'rug', 0, 1], quilt: ['quilt', 'quilt', 0, 1], cream: ['cream', 'cloth', 0, 1], ochre: ['ochre', 'cloth', 0, 1], red: ['red', 'cloth', 0, 1], lace: ['lace'] };
 for (const n of ['draw1', 'draw2', 'draw3', 'draw4', 'colouring', 'pic1', 'pic2', 'pic3', 'clock', 'globe']) TEX[n] = [n];
+// wallpaper that has come off the wall: [wall 0 back 1 left 2 right, along it, top, width, length]. uTorn 0: as new, 1: twenty-two years on
+const TEARS = [[0, -2.12, 2.24, .36, .84], [0, -.30, 2.22, .30, 1.02], [0, -.86, 2.24, .24, .50], [0, 1.30, 2.22, .22, .72], [0, -1.62, .98, .42, .30], [1, .42, 2.24, .40, .96], [1, 2.42, 2.24, .30, .56], [1, 3.36, 2.24, .34, 1.02], [2, 3.25, 2.24, .36, .90], [2, .42, 2.20, .34, 1.10]]; things_.tears = TEARS; things_.torn = { value: 0 };
+function tearable(m) {
+	const f0 = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { f0(s, r); s.uniforms.uTorn = things_.torn; s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+		uniform float uTorn; float tH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float tN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(tH(i), tH(i + vec2(1., 0.)), f.x), mix(tH(i + vec2(0., 1.)), tH(i + 1.), f.x), f.y); }
+		float tF(vec2 p) { return tN(p) * .55 + tN(p * 2.7) * .28 + tN(p * 7.3) * .17; }
+		float tear(vec2 q, float w) { float d = 9.; vec2 n = vec2(tF(q * vec2(9., 5.)) - .5, tF(q.yx * vec2(8., 13.) + 7.) - .5); vec4 T[${TEARS.length}]; float W[${TEARS.length}]; ${TEARS.map((t, i) => `T[${i}] = vec4(${t.slice(1).map((x) => x.toFixed(3)).join()}); W[${i}] = ${t[0]}.;`).join(' ')}
+			for (int i = 0; i < ${TEARS.length}; i++) { if (abs(W[i] - w) > .5) continue; vec4 t = T[i]; float down = (t.y - q.y) / t.w, nar = mix(1., .62, clamp(down, 0., 1.)); d = min(d, max(abs(q.x + n.x * .10 - t.x) - t.z * .5 * nar, max(q.y - t.y, t.y - t.w - q.y + n.y * .10))); }
+			return min(d, (tF(q * vec2(3.1, 2.3) + w * 9.) < .235 ? -.01 : .05)); }`).replace('float roughnessFactor = clamp(vC.a, .08, 1.);', `if (uTorn > .01) { vec3 aw = abs(normalize(vWN)); float w = aw.z > .6 ? 0. : vWP.x < 0. ? 1. : 2.; vec2 q = w < .5 ? vec2(vWP.x, vWP.y) : vec2(-vWP.z, vWP.y); if (vWP.z < -.02 && aw.y < .5) {
+			float d = tear(q, w), d2 = tear(q + vec2(.006, .012), w), st = tF(q * 2.2 + 3.), damp_ = smoothstep(.52, .74, tF(q * vec2(1.7, .8) + 11.)) * .55; vec3 pap = diffuseColor.rgb * mix(vec3(1.), vec3(.74, .62, .46), .45 + .4 * st) * (1. - damp_ * .5);
+			vec3 wall = mix(vec3(.30, .25, .19), vec3(.17, .135, .10), tF(q * vec2(11., 7.))) * (.72 + .4 * tN(q * 60.)); wall = mix(wall, vec3(.40, .35, .27), step(.62, tN(q * vec2(30., 16.))) * .35); vec3 core = vec3(.60, .53, .41) * (.85 + .3 * tN(q * 90.));
+			vec3 c = d > .009 ? pap : d > 0. ? core : wall * (d2 > 0. ? .45 : 1.); diffuseColor.rgb = mix(diffuseColor.rgb, c, uTorn); } }
+			float roughnessFactor = clamp(vC.a, .08, 1.);`); }; m.customProgramCacheKey = () => key() + 'torn';
+}
 const texs = {}, texture = (n) => { const o = texs[n]; if (o && o.isTexture) return o; if (o) return null; texs[n] = picture(`./tex${L}/${n}.ktx2`).then((t) => (texs[n] = t)); return null; };
 async function house() {
 	const need = new Map(), P = (n, data) => { const k = n + (data ? '_nr' : ''); if (!need.has(k)) need.set(k, picture(`./tex${L}/${k}.ktx2`, data).then((t) => { if (!data) texs[k] = t; return t; })); return need.get(k); };
@@ -101,7 +115,7 @@ async function house() {
 			if (t) { a.map = await P(t[0]); if (t[1]) a.nr = await P(t[1], true); a.rmap = !!t[2]; a.relief = t[3]; }
 			if (k === 'clock') { things.clock = { value: a.map, six: a.map, five: await P('clock555') }; a.uniforms = { tMap: things.clock }; }
 			if (thin) { a.uniforms = { uWind: wind }; a.vpars = 'uniform float uWind;'; a.vert = `{ vec3 w = (modelMatrix * vec4(position, 1.)).xyz; float k = smoothstep(2.25, ${k === 'lace' ? '.9' : '.2'}, w.y); transformed.x -= ${k === 'lace' ? '.030' : '.010'} * k * (.6 + .6 * sin(uWind * .9 + w.z * 2.2) + .25 * sin(uWind * 2.3 + w.z * 7. + w.y * 2.)); }`; }
-			mats[id] = baked(a, TAPS);
+			mats[id] = baked(a, TAPS); if (k === 'paper') tearable(mats[id]);
 		}
 		o.material = mats[id]; if (k === 'lace') o.renderOrder = 3; if (k === 'glass') o.renderOrder = 4;
 		let own = o; while (own.parent !== world) own = own.parent; if (own !== o) things[own.name] = own;

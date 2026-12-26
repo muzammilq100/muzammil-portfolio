@@ -50,4 +50,4 @@ The monkey of scene two is the supplied `monkey15.glb`; `monkey15/grin.py` adds 
 ## Checks
 
 A page opened with `?hold` stands still. `pictures.py` takes pictures of chosen moments (`S=1|2|3`), `touch.py` measures what passes through what, `playf.py laptop|phone <toy> <scene>` plays everything to the end.
-On the bed in scene one everything is written as if she sat square to the room; three frames (`rigs` in `scene1.js`) turn it into the corner. Her giggles: `giggle.py`. The clock: `room/clocks.py`.
+On the bed in scene one everything is written as if she sat square to the room; three frames (`rigs` in `scene1.js`) turn it into the corner. Her laughs, the knock and the blow are recordings he supplied, cut by `sounds.py`. At twenty-two the wallpaper tears are the list `TEARS` in `room.js`, and the unmade bed, hanging paper and drawn curtains are `decay()` in `scene3.js`. The clock: `room/clocks.py`.
