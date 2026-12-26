@@ -1,0 +1,100 @@
+/*
+ * WEATHER: what the years do to the outside of the house
+ * ------------------------------------------------------
+ * uAge 0 the day it was given, 1 at twenty-two (and later). Paint lifts and flakes to bare wood, whites go to old ivory, red goes to brick,
+ * rain leaves its lines under every ledge, moss takes the roof, dust everything that faces up.
+ * overgrown() is what has come to live on it: a dead climbing rose along the eaves, its leaves on the table, fallen shingles, webs, a cracked pane.
+ */
+import { Mesh, Group, BufferGeometry, BufferAttribute, TubeGeometry, CatmullRomCurve3, PlaneGeometry, BoxGeometry, Vector3, Matrix4, Quaternion, Euler, Color, MeshStandardMaterial, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, DoubleSide } from 'three';
+import { lit } from './light.js';
+export const age = { value: 0 }, moon = { value: 0 };   // moon: a little cold light from the upper left, for the picture of the shut house
+const KIND = { trim: 0, redpaint: 1, shingle: 2, mah: 3, plain: 4, metal: 4, paper: 5, walnut: 6, none: 9 };
+/** meshes that move (the two halves of the front) keep where they were when shut, so the damage moves with them */
+export function atRest(o) { if (o.geometry.attributes.rest) return; const a = o.geometry.attributes.position, n = o.geometry.attributes.normal, R = new Float32Array(a.count * 3), N = new Float32Array(a.count * 3), v = new Vector3(); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).toArray(R, i * 3); v.fromBufferAttribute(n, i).transformDirection(o.matrixWorld).toArray(N, i * 3); } o.geometry.setAttribute('rest', new BufferAttribute(R, 3)); o.geometry.setAttribute('restN', new BufferAttribute(N, 3)); }
+export function weathered(m, kind, moves = false) {
+	const K = KIND[kind] ?? 3, f0 = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => {
+		f0 && f0.call(m, s, r); s.uniforms.uAge = age; s.uniforms.uMoon = moon;
+		s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vQ, vQn; ${moves ? 'attribute vec3 rest, restN;' : ''}`).replace('#include <project_vertex>', `#include <project_vertex>\n${moves ? 'vQ = rest; vQn = restN;' : 'vQ = (modelMatrix * vec4(transformed, 1.)).xyz; vQn = mat3(modelMatrix) * objectNormal;'}`);
+		const body = /* glsl */`
+		if (uAge > .01) { vec3 P = vQ, n_ = normalize(vQn), w_ = abs(n_); float A = uAge;
+			float outside = ${K === 5 || moves ? '1.' : 'max(max(step(.006, P.z), step(2.505, abs(P.x))), max(step(2.76, P.y), step(P.y, -.050)))'};
+			vec2 q = w_.y > .72 ? vec2(P.x, P.z) : w_.x > .72 ? vec2(P.z, P.y) : vec2(P.x, P.y); bool wall = w_.y < .72;
+			vec3 c0 = diffuseColor.rgb, c = c0; float g = dot(c, vec3(.3, .59, .11));
+			float big = gF(q * 1.15 + 4.), mid = gF(q * 4.2), fine = gN(q * 55.), low = wall ? smoothstep(.75, -.05, P.y) : 0., high = wall ? smoothstep(2.05, 2.72, P.y) : 0.;
+			float run = wall ? smoothstep(.50, .78, gF(vec2(q.x * 11., q.y * .55 + 9.))) : 0.;
+			vec3 wood = mix(vec3(.20, .155, .115), vec3(.34, .285, .225), gF(${K === 1 ? 'vec2(q.x * 3., q.y * 42.)' : 'vec2(q.x * 38., q.y * 3.) * (w_.z > .72 || w_.x > .72 ? 1. : .6)'})) * (.72 + .5 * gN(q * vec2(90., 25.)));
+			#if ${K} == 9
+				A = 0.;
+			#elif ${K} == 0
+				c = mix(c, c * vec3(.86, .76, .58), .55 + .45 * big); c *= 1. - .38 * run * (.4 + .6 * high); c *= 1. - .45 * low * (.4 + big);
+				float f = gF(q * vec2(5.5, 3.1) + 2.) * .62 + gN(q * 23.) * .24 + gN(q * 61.) * .14, th = .690 - .12 * low - .04 * high - .08 * smoothstep(.48, .7, big), d = f - th; vec2 e = vec2(.006, .010); float fs = gF((q + e) * vec2(5.5, 3.1) + 2.) * .62 + gN((q + e) * 23.) * .24 + gN((q + e) * 61.) * .14;
+				c = d > 0. ? wood * (fs < th ? .42 : 1.) : d > -.012 ? c * 1.12 : c * (1. - .25 * smoothstep(-.05, -.012, d));
+			#elif ${K} == 1
+				c = mix(c, vec3(g) * vec3(2.6, .72, .50), .22 + .30 * big); c = mix(c, vec3(.36, .165, .125) * (.7 + .6 * mid), .30 * smoothstep(.45, .75, mid)); c *= 1. - .42 * run; c *= 1. - .55 * low * (.35 + big);
+				float f = gF(q * vec2(2.3, 5.2) + 7.) * .60 + gN(q * vec2(14., 34.)) * .26 + gN(q * 70.) * .14, th = .700 - .10 * low - .05 * high - .11 * smoothstep(.52, .74, big), d = f - th; vec2 e = vec2(.005, .010); float fs = gF((q + e) * vec2(2.3, 5.2) + 7.) * .60 + gN((q + e) * vec2(14., 34.)) * .26 + gN((q + e) * 70.) * .14;
+				vec3 under_ = mix(vec3(.43, .31, .205), wood, smoothstep(.012, .030, d)); c = d > 0. ? under_ * (fs < th ? .38 : 1.) : c * (1. - .30 * smoothstep(-.05, -.008, d)); c = mix(c, vec3(.055, .065, .032), .55 * low * smoothstep(.52, .66, mid));
+			#elif ${K} == 2
+				c = mix(c, vec3(g) * vec3(1.25, 1.18, 1.08) + .012, .55); c *= .72 + .75 * gN(floor(q * vec2(9., 11.)) + .5); float ms = smoothstep(.50, .66, big + .18 * (mid - .5)) * smoothstep(.34, .60, gF(q * 13.)); c = mix(c, mix(vec3(.050, .062, .018), vec3(.135, .150, .048), gN(q * 38.)), ms * .92); c = mix(c, vec3(.33, .34, .27), smoothstep(.70, .74, gF(q * 8. + 30.)) * .55 * (1. - ms)); c *= 1. - .35 * smoothstep(3.1, 2.8, P.y);
+			#elif ${K} == 5
+				c = mix(c, vec3(g) * vec3(1.15, 1.0, .72), .50 + .35 * big); c *= 1. - .40 * run; c *= 1. - .5 * low * (.3 + big); float f = gF(q * vec2(2.0, 1.5) + 21.) * .8 + gN(q * 17.) * .13 + gN(q * 60.) * .07, th = .63 - .09 * high - .05 * low, d = f - th; float fs = gF((q + vec2(.006, .012)) * vec2(2.0, 1.5) + 21.) * .8 + gN((q + vec2(.006, .012)) * 17.) * .13 + gN((q + vec2(.006, .012)) * 60.) * .07;
+				c = d > 0. ? mix(vec3(.21, .17, .125), vec3(.31, .26, .195), gF(q * vec2(9., 7.))) * (.75 + .4 * fine) * (fs < th ? .45 : 1.) : d > -.013 ? vec3(.52, .46, .36) : c;
+			#elif ${K} == 6
+				c = mix(c, vec3(.17, .145, .115), .35 * smoothstep(.38, .75, big)); c *= .82 + .3 * mid;
+			#elif ${K} == 4
+				c = mix(c, c * vec3(.62, .47, .27), .55 + .4 * mid); float h1 = abs(gN(q * 34. + 3. * gN(q * 11.)) - .5); c *= 1. - .55 * smoothstep(.030, .0, h1) * step(.12, g); c = mix(c, vec3(.10, .075, .045), smoothstep(.55, .70, gF(q * 16.)) * .7);
+			#else
+				c = mix(c, c * vec3(1.35, 1.2, 1.05) + vec3(.030, .024, .018), .5 * big); float sc = smoothstep(.016, .0, abs(gN(vec2(q.x * 2.3 + q.y * 7., q.y * 58.)) - .5)) * smoothstep(.56, .66, gF(q * 6. + 5.)); c = mix(c, vec3(.24, .165, .105), sc * .55); float ch = gF(q * 12. + 40.) * .7 + gN(q * 60.) * .3; c = mix(c, vec3(.21, .135, .08) * (.7 + .5 * fine), smoothstep(.70, .715, ch));
+			#endif
+			c = mix(c, vec3(.27, .235, .19), smoothstep(.62, .95, n_.y) * (.30 + .30 * mid) * ${K === 2 ? '.25' : K === 6 ? '.45' : '1.'}); diffuseColor.rgb = mix(c0, c, A * outside); }
+		if (uMoon > .001) totalEmissiveRadiance += diffuseColor.rgb * uMoon * ${K === 5 ? '.35 * ' : ''}vec3(.62, .76, 1.) * (max(dot(normalize(${moves ? 'vWN' : 'vQn'}), normalize(vec3(-.62, .60, .50))), 0.) + .10);
+		`;
+		s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+		uniform float uAge, uMoon; varying vec3 vQ, vQn; float gH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float gN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gH(i), gH(i + vec2(1., 0.)), f.x), mix(gH(i + vec2(0., 1.)), gH(i + 1.), f.x), f.y); } float gF(vec2 p) { return gN(p) * .50 + gN(p * 2.13 + 7.) * .27 + gN(p * 4.7 + 3.) * .15 + gN(p * 9.6) * .08; }`);
+		s.fragmentShader = s.fragmentShader.includes('#include <roughnessmap_fragment>') ? s.fragmentShader.replace('#include <roughnessmap_fragment>', body + '\n#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, max(roughnessFactor, .78), uAge * step(vQ.y, -.05));') : s.fragmentShader.replace(/float roughnessFactor = [^;]*;/, (x) => body + x);
+	}; m.customProgramCacheKey = () => (key ? key.call(m) : '') + 'age' + K + moves; m.needsUpdate = true; return m;
+}
+
+let grown = null;
+export function overgrown(world, things, TAPS, on) {
+	if (grown) { for (const m of grown) m.visible = on; return; } if (!on) return; grown = [];
+	let sd = 11; const R = (a = 1, b) => { sd = (sd * 16807) % 2147483647; const r = sd / 2147483647; return b === undefined ? r * a : a + r * (b - a); }, V = (x, y, z) => new Vector3(x, z, -y);
+	const std = (o) => weathered(lit(new MeshStandardMaterial({ roughness: .9, side: DoubleSide, vertexColors: true, ...o }), TAPS), 'none'), add = (g, m, to = world) => { const o = new Mesh(g, m); o.frustumCulled = false; o.layers.enable(1); to.add(o); grown.push(o); return o; };
+	const roof = (y) => 2.870 + (y + .41) * .644;   // the front slope
+	// soup: many small leaves, petals and stems in one mesh
+	const P = [], N = [], C = [], I = [], v = new Vector3(), n = new Vector3(), M = new Matrix4(), q = new Quaternion(), one = new Vector3(1, 1, 1);
+	const put = (g, m4, col) => { const b = P.length / 3, a = g.attributes.position, nn = g.attributes.normal; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m4); P.push(v.x, v.y, v.z); n.fromBufferAttribute(nn, i).transformDirection(m4); N.push(n.x, n.y, n.z); const k = R(.82, 1.12); C.push(col.r * k, col.g * k, col.b * k); } const ix = g.index; for (let i = 0; i < ix.count; i++) I.push(b + ix.getX(i)); };
+	const leafG = (() => { const g = new PlaneGeometry(1, 1, 4, 6), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const t = a.getY(i) + .5, x = a.getX(i) * 2 * .36 * Math.sin(Math.PI * Math.min(1, t * .92 + .04)) ** .8 * (1 - t * .35); a.setXYZ(i, x, t, .55 * Math.abs(x) - .28 * t * t + .05 * Math.sin(t * 9)); } g.computeVertexNormals(); return g; })();
+	const petal = (() => { const g = new PlaneGeometry(1, 1, 5, 5), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const t = a.getY(i) + .5, x = a.getX(i) * (.55 + .75 * Math.sin(t * 2.2)); a.setXYZ(i, x, t * .95, .55 * x * x + .22 * Math.sin(t * 2.6) - (t > .8 ? (t - .8) * .7 : 0)); } g.computeVertexNormals(); return g; })();
+	const LEAF = [[.15, .19, .070], [.105, .15, .060], [.30, .20, .075], [.36, .19, .080], [.23, .125, .062], [.085, .13, .062]].map((c) => new Color(...c)), RED = [[.52, .016, .024], [.38, .010, .018], [.62, .030, .034], [.28, .012, .018]].map((c) => new Color(...c));
+	const leaf = (p, up, s, col = LEAF[Math.floor(R(6))]) => { q.setFromUnitVectors(new Vector3(0, 0, 1), up).multiply(new Quaternion().setFromEuler(new Euler(R(-.7, .7), R(-.6, .6), R(6.28)))); put(leafG, M.compose(p, q, one.clone().multiplyScalar(s)), col); };
+	const rose = (p, up, s) => { const b = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), up); for (let ring = 0; ring < 4; ring++) { const k = 3 + ring * 2; for (let i = 0; i < k; i++) { const a = i / k * 6.283 + ring * .9 + R(.3), open = .10 + ring * .30 + R(.12); q.copy(b).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a)).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), open)); const r = .06 + ring * .085; v.set(0, 0, r * s).applyQuaternion(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a)).applyQuaternion(b); put(petal, M.compose(p.clone().add(v), q.clone(), new Vector3(s * (.36 + ring * .13), s * (.62 + ring * .07), s * .5)), RED[(ring + i) % 4]); } } for (let i = 0; i < 4; i++) leaf(p.clone().addScaledVector(up, -.01), up, s * 1.1); };
+	const stems = [], stem = (pts, r, leaves, upOf, size = [.075, .13]) => { const c = new CatmullRomCurve3(pts), L = c.getLength(); stems.push([c, r, Math.max(12, Math.round(L * 16))]); for (let i = 0; i < leaves; i++) { const t = R(.02, 1), p = c.getPointAt(t); leaf(p.addScaledVector(v.set(R(-1, 1), R(-.3, 1), R(-.2, 1)).normalize().clone(), .025), upOf(p), R(...size)); } return c; };
+	const slope = new Vector3(0, .841, .541), out = new Vector3(0, .35, .94), upR = () => slope.clone().add(new Vector3(R(-.4, .4), R(-.2, .3), R(-.3, .3))).normalize(), upF = () => out.clone().add(new Vector3(R(-.6, .6), R(-.3, .6), 0)).normalize();
+	const on_ = (x, y, h = .03) => V(x, y, roof(y) + h);
+	// it came up from behind, over the right gable, and went along the eaves to the window in the roof
+	stem([V(2.93, .85, 2.62), V(2.93, .30, 2.88), on_(2.72, -.05, .07), on_(2.30, -.26, .04), on_(1.85, -.12, .035), on_(1.42, -.30, .045), on_(.95, -.20, .035), on_(.50, -.33, .05), on_(.02, -.18, .035), on_(-.42, -.30, .045), on_(-.82, -.12, .04)], .021, 170, upR);
+	stem([on_(2.30, -.26, .04), on_(2.05, .22, .035), on_(1.75, .62, .035), on_(1.62, 1.02, .04), on_(1.42, 1.18, .06), V(1.30, 1.22, 4.02), V(1.44, 1.24, 4.30), V(1.62, 1.24, 4.52)], .016, 85, upR); stem([on_(1.75, .62, .035), on_(1.28, .72, .03), on_(.82, .50, .03), on_(.40, .74, .03), on_(.05, .60, .03)], .011, 46, upR); stem([on_(.95, -.20, .035), on_(.70, .10, .03), on_(.36, .22, .03)], .010, 24, upR);
+	stem([on_(-.42, -.30, .045), on_(-.70, .05, .04), V(-.86, .16, 3.42), V(-.98, .15, 3.70), V(-1.22, .12, 4.06), V(-1.50, .15, 3.78), V(-1.66, .16, 3.50)], .012, 62, upF); stem([V(-2.93, .70, 2.70), V(-2.93, .15, 2.90), on_(-2.70, -.14, .06), on_(-2.30, -.30, .045), on_(-1.95, -.10, .035), on_(-1.62, .10, .035)], .017, 72, upR);
+	// it hangs over the edge a little, where the doors pass under it
+	for (const [x, l] of [[2.52, .07], [2.12, .10], [1.55, .08], [1.12, .10], [.62, .09], [.18, .06], [-.30, .10], [-2.44, .09], [-2.08, .06]]) stem([on_(x, -.30, .04), V(x + R(-.05, .05), -.425, 2.89), V(x + R(-.08, .08), -.445, 2.86 - l)], .008, 11, upF, [.055, .095]);
+	for (const [x, y, s] of [[2.36, -.33, .17], [1.96, -.16, .13], [1.38, -.36, .15], [.92, -.27, .12], [.46, -.38, .16], [-.40, -.36, .14], [-2.30, -.36, .16], [-1.90, -.12, .11]]) rose(on_(x, y, .07), new Vector3(R(-.3, .3), .55, .83).normalize(), s); rose(V(1.36, 1.17, 4.16), out, .12); rose(V(-.95, .10, 3.72), out, .11);
+	// and low down, along the ledge under the doors, leaving her name clear
+	stem([V(-2.84, -.05, -.12), V(-2.78, -.33, -.085), V(-2.35, -.345, -.080), V(-1.85, -.33, -.082), V(-1.40, -.35, -.080), V(-1.02, -.335, -.084)], .011, 46, upF, [.045, .075]); stem([V(2.84, .10, -.12), V(2.78, -.33, -.085), V(2.30, -.345, -.08), V(1.92, -.335, -.084)], .010, 26, upF, [.045, .070]);
+	// what has fallen: leaves and petals on the table and the steps
+	const T = -.928, flat = () => new Vector3(R(-.25, .25), 1, R(-.25, .25)).normalize(); for (let i = 0; i < 120; i++) { const x = R(-1, 1), a = 3.2 * Math.sign(x) * Math.abs(x) ** .7, y = -.62 - R(1) ** 2 * 2.6; leaf(V(a, y, T + .012), flat(), R(.06, .13), LEAF[2 + Math.floor(R(3))]); } for (let i = 0; i < 26; i++) { const p = V(R(-2.6, 2.9), -.60 - R(1) ** 2 * 1.5, T + .012); q.setFromEuler(new Euler(-PI_ / 2 + R(-.3, .3), 0, R(6.28))); put(petal, M.compose(p, q, new Vector3(.075, .075, .05)), RED[i % 4]); }
+	for (let i = 0; i < 16; i++) { const x = R(.55, 2.6) * (R() < .5 ? -1 : 1); leaf(V(x, R(-.37, -.29), -.092), flat(), R(.045, .075), LEAF[2 + Math.floor(R(3))]); }
+	{ const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(N), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(C), 3)); g.setIndex(I); add(g, std({ roughness: .82 })); }
+	{ const P2 = [], N2 = [], C2 = [], I2 = []; for (const [c, r, k] of stems) { const g = new TubeGeometry(c, k, r, 5), b = P2.length / 3, a = g.attributes.position, m = g.attributes.normal, S = 6; for (let i = 0; i < a.count; i++) { const t = Math.floor(i / S) / k, th = 1 - .62 * t + .16 * Math.sin(t * 60); const c0 = c.getPointAt(Math.min(1, t)); P2.push(c0.x + (a.getX(i) - c0.x) * th, c0.y + (a.getY(i) - c0.y) * th, c0.z + (a.getZ(i) - c0.z) * th); N2.push(m.getX(i), m.getY(i), m.getZ(i)); const j = R(.7, 1.2); C2.push(.19 * j, .13 * j, .085 * j); } for (let i = 0; i < g.index.count; i++) I2.push(b + g.index.getX(i)); } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P2), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(N2), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(C2), 3)); g.setIndex(I2); add(g, std({})); }
+	// shingles that slipped, and some that reached the table
+	{ const P3 = [], N3 = [], C3 = [], I3 = [], g = new BoxGeometry(.13, .012, .19), slab = (p, e, k = 1) => { q.setFromEuler(e); M.compose(p, q, one); const b = P3.length / 3; for (let i = 0; i < 24; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(M); P3.push(v.x, v.y, v.z); n.fromBufferAttribute(g.attributes.normal, i).transformDirection(M); N3.push(n.x, n.y, n.z); C3.push(.060 * k, .050 * k, .042 * k); } for (let i = 0; i < 36; i++) I3.push(b + g.index.getX(i)); };
+		for (const [x, y, t] of [[-.15, .62, .5], [-2.02, .55, -.4], [.72, 1.12, .35], [2.36, .75, -.55], [-.52, 1.30, .25], [.20, -.02, -.3], [-2.45, 1.20, .6]]) slab(on_(x, y, .012), new Euler(.572 + .05, t, 0, 'YXZ'), R(.7, 1.5)); for (const [x, y, t] of [[1.42, -1.02, .7], [-1.72, -.82, -.5], [2.45, -1.55, 1.9], [-2.62, -1.32, .2]]) slab(V(x, y, T + .012), new Euler(R(-.04, .04), t, R(-.04, .04)), 1.2);
+		const b = new BufferGeometry(); b.setAttribute('position', new BufferAttribute(new Float32Array(P3), 3)); b.setAttribute('normal', new BufferAttribute(new Float32Array(N3), 3)); b.setAttribute('color', new BufferAttribute(new Float32Array(C3), 3)); b.setIndex(I3); add(b, std({})); }
+	// webs in the corners of the windows, and a pane that cracked
+	const pic = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t; };
+	const web = pic(256, 256, (g) => { g.strokeStyle = 'rgba(225,220,205,.62)'; g.lineWidth = 1.2; const A = 9, a = []; for (let i = 0; i < A; i++) a.push(i / (A - 1) * Math.PI / 2 + (i % 2 ? .05 : -.03)); for (const t of a) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(t) * 250, Math.sin(t) * 250); g.stroke(); } g.lineWidth = .9; for (let r = 22; r < 235; r += 9 + r * .07) { g.beginPath(); for (let i = 0; i < A; i++) { const k = r * (1 + .05 * Math.sin(i * 7 + r)); if (r > 150 && (i * 7 + Math.round(r)) % 5 === 0) { g.moveTo(Math.cos(a[i]) * k, Math.sin(a[i]) * k); continue; } if (!i) g.moveTo(k * Math.cos(a[i]), k * Math.sin(a[i])); else { const m = (a[i] + a[i - 1]) / 2; g.quadraticCurveTo(Math.cos(m) * k * .90, Math.sin(m) * k * .90, Math.cos(a[i]) * k, Math.sin(a[i]) * k); } } g.stroke(); } });
+	const crack = pic(256, 320, (g) => { const cx = 104, cy = 190; let z = 5; const r = () => { z = (z * 16807) % 2147483647; return z / 2147483647; }; g.strokeStyle = 'rgba(235,238,235,.80)'; for (let i = 0; i < 11; i++) { let a = i / 11 * 6.283 + r() * .4, x = cx, y = cy; g.lineWidth = 1.7; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += (r() - .5) * .5; x += Math.cos(a) * 26; y += Math.sin(a) * 26; g.lineTo(x, y); } g.stroke(); } g.lineWidth = 1; for (const q_ of [24, 46]) { g.beginPath(); for (let i = 0; i <= 11; i++) { const a = i / 11 * 6.283, k = q_ * (.8 + r() * .5); g.lineTo(cx + Math.cos(a) * k, cy + Math.sin(a) * k); } g.stroke(); } g.fillStyle = 'rgba(4,3,3,.92)'; g.beginPath(); g.moveTo(cx - 14, cy - 10); g.lineTo(cx + 10, cy - 20); g.lineTo(cx + 20, cy + 6); g.lineTo(cx - 2, cy + 20); g.fill(); });
+	const thin = (map, op) => new MeshBasicMaterial({ map, transparent: true, opacity: op, depthWrite: false, side: DoubleSide, color: new Color(.42, .37, .32) });
+	const shut = (f, a) => { const g = new Group(); g.rotation.y = a; f.add(g); return g; }, A_ = 104 * Math.PI / 180, FL = shut(things.FacadeL, -A_), FR = shut(things.FacadeR, A_);   // (the halves were modelled open: what is put on them is placed as if they were shut) for (const [to, x, z, w, sx] of [[FL, 1.745, 2.015, .34, -1], [FR, -1.745, 2.015, .30, 1], [FL, .755, .955, .22, 1]]) { const m = add(new PlaneGeometry(w, w), thin(web, .55), to); m.scale.set(sx, z > 1.5 ? 1 : -1, 1); m.position.set(x + sx * w / 2, z - (z > 1.5 ? 1 : -1) * w / 2, .052); m.renderOrder = 5; }
+	const pane = add(new PlaneGeometry(.30, .34), thin(crack, .75), FR); pane.position.set(-1.52, 1.135, .030); pane.renderOrder = 5;
+}
+const PI_ = Math.PI;

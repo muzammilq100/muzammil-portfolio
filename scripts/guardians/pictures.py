@@ -3,7 +3,7 @@ import sys,os,subprocess
 from playwright.sync_api import sync_playwright
 o,cols,toy,W,H,q,*I=sys.argv[1:]; F=[]; last={}; n_=os.environ.get('S','1'); sc='' if n_=='1' else f'&scene={n_}&toy={toy}'
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']); g=b.new_page(viewport=dict(width=int(W),height=int(H))); g.set_default_timeout(280000); g.on('pageerror',lambda e:print('ERR',str(e)[:400],(e.stack or '')[:500])); g.on('console',lambda m:print('LOG',m.text[:600]) if m.type=='error' else None)
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']); g=b.new_page(viewport=dict(width=int(W),height=int(H))); g.set_default_timeout(150000); g.on('pageerror',lambda e:print('ERR',str(e)[:400],(e.stack or '')[:500])); g.on('console',lambda m:print('LOG',m.text[:600]) if m.type=='error' else None)
     g.goto(f'http://127.0.0.1:8123/rooms/guardians/?hold{sc}&{q}'); g.wait_for_function('window.__room&&window.__room.things.held'); g.evaluate(f"window.__pick='{toy}';__room.story.begin()"); g.wait_for_timeout(800)
     PX=set(g.evaluate("__room.story.BEATS.filter(b=>b.px).map(b=>b.id)"))
     for i,x in enumerate(I):

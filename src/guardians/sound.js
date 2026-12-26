@@ -7,14 +7,15 @@
  * notes and turn into knuckles, they answer more often, and the melody drops its notes one by
  * one, until handOver(): the last note is held, and what answers it, on the beat, is the door.
  */
-let ac = null, out, wet, chime, soft, sfx, room; const S = { rate: 1, bar: 0, beat: 0, next: 0, on: false, door: false, gap: 0, onKnock: null, muted: false, wood: 0, thin: 0 };
+let ac = null, out, duck, wet, chime, soft, sfx, room; const S = { rate: 1, bar: 0, beat: 0, next: 0, on: false, door: false, gap: 0, onKnock: null, muted: false, wood: 0, thin: 0 };
 const hz = (m) => 440 * 2 ** ((m - 69) / 12), rnd = (a, b) => a + Math.random() * (b - a);
 // [beat in the bar, note, length]
 const D5 = 74, E5 = 76, F5s = 78, G5 = 79, A5 = 81, B5 = 83, C6 = 84, D6 = 86, C5 = 72, E5b = 75;
 const TUNE = [[[0, D5], [1, G5], [2, B5]], [[0, A5], [2, G5]], [[0, E5], [1, G5], [2, C6]], [[0, B5]], [[0, D6], [1, B5], [2, G5]], [[0, A5], [1.5, B5], [2, A5]], [[0, F5s], [1, A5], [2, D5]], [[0, G5]], [[0, E5], [1, G5], [2, B5]], [[0, A5], [2, F5s]], [[0, C5], [1, E5], [2, G5]], [[0, F5s]], [[0, D5], [1, G5], [2, B5]], [[0, C6], [1, E5b], [2, A5]], [[0, B5], [1, A5], [2, F5s]], [[0, G5]]];
 const LOW = [[55, 62, 59], [50, 57, 62], [48, 55, 64], [55, 0, 0], [55, 62, 59], [50, 57, 62], [50, 57, 60], [55, 0, 0], [52, 59, 55], [50, 57, 62], [48, 55, 52], [50, 0, 0], [55, 62, 59], [48, 55, 63], [50, 57, 60], [55, 0, 0]];
 export const sound = S;
-let noise = null; const REC = { laugh7: 4, laugh15: 9, knock: 4, blow: 0 }, rec = {}; let laughing = null;
+let noise = null; const REC = { laugh7: 4, laugh15: 9, knock: 4, blow: 0, laughlong7: 0, laughlong15: 0 }, rec = {}; let laughing = null, long = null;
+function cutLong(t) { if (!long) return; S['at' + long.n] = long.from + (t - long.t) * long.rate; long.g.gain.cancelScheduledValues(t); long.g.gain.setTargetAtTime(0, t, .07); long.s.stop(t + .6); long = null; duck.gain.setTargetAtTime(1, t, .4); }
 /** a recording: which one, when, how loud, how fast */ function sample(n, t, v, rate = 1, to = sfx) { const b = rec[n]; if (!b) return null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(to); s.start(t); return { s, g, end: t + b.duration / rate }; }
 export function wake() {
 	if (ac) { ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); ac.resume();
@@ -22,8 +23,8 @@ export function wake() {
 	const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; noise = b;
 	const L = ac.sampleRate * 2.2 | 0, ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.6 - .5 * t); q[i] = lp * (1 - t) ** 3.2; } }
 	const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = .32; wet.connect(cv).connect(out);
-	const bus = (v, w) => { const g = ac.createGain(); g.gain.value = v; g.connect(out); const s = ac.createGain(); s.gain.value = w; g.connect(s).connect(wet); return g; };
-	chime = bus(0, 1.1); soft = bus(0, .5); sfx = bus(1, .5); room = bus(0, .1);
+	const bus = (v, w, to = out) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); const s = ac.createGain(); s.gain.value = w; g.connect(s).connect(wet); return g; };
+	duck = ac.createGain(); duck.connect(out); chime = bus(0, 1.1, duck); soft = bus(0, .5, duck); sfx = bus(1, .5); room = bus(0, .1);
 	// the fire, and the air of the room
 	const f = ac.createBufferSource(); f.buffer = noise; f.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; const g = ac.createGain(); g.gain.value = .05; f.connect(lp).connect(g).connect(room); f.start();
 	for (const k in REC) for (let i = 1; i <= (REC[k] || 1); i++) { const n = REC[k] ? `${k}_${i}` : k; fetch(`./snd/${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((b) => { rec[n] = b; }).catch(() => {}); }
@@ -47,6 +48,7 @@ function screech(t, v = .16) { for (const [f, g_] of [[2350, 1], [3120, .6]]) { 
 let rainG = null;
 export const rain = (v, secs = 3) => { if (!ac) return; if (!rainG) { rainG = ac.createGain(); rainG.gain.value = 0; rainG.connect(out); for (const [f, q, k, r] of [[900, .4, .16, .8], [4200, .5, .07, 1.13]]) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; s.playbackRate.value = r; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = k; s.connect(b).connect(g).connect(rainG); s.start(); } } rainG.gain.cancelScheduledValues(ac.currentTime); rainG.gain.setTargetAtTime(v, ac.currentTime, secs / 3); };
 function tick() {
+	if (long && ac.currentTime - S.lgT > .4) cutLong(ac.currentTime);
 	if (!S.on || !ac || ac.state !== 'running') return; const now = ac.currentTime; if (S.next < now) S.next = now + .06;
 	while (S.next < now + .16) {
 		const t = S.next, B = .62 / S.rate * (S.broken ? rnd(.86, 1.22) : 1);
@@ -83,7 +85,9 @@ export const fx = new Proxy({
 	tick(v = .2) { const t = now(); hiss(t, v, .012, sfx, 'bandpass', 3100, 5); tone(1650, t, v * .35, .03, sfx); },
 	latch() { const t = now(); hiss(t, .3, .02, sfx, 'bandpass', 1700, 3); tone(320, t, .16, .06, sfx, 'triangle'); },
 	/** she laughs, one breath at a time and never over herself */
-	giggle(i = 0, v = .75) { const k = S.older ? 'laugh15' : 'laugh7', t = now(); if (laughing && laughing.end > t + .02) return; let n = Math.floor(Math.random() * REC[k]); if (n === S.lastLaugh) n = (n + 1) % REC[k]; S.lastLaugh = n; laughing = sample(`${k}_${n + 1}`, t, v * (S.older ? .95 : .90), rnd(.98, 1.03)); },
+	giggle(i = 0, v = .75) { const k = S.older ? 'laugh15' : 'laugh7', t = now(); if (laughing && laughing.end > t + .02) return; let n = Math.floor(Math.random() * REC[k]); if (n === S.lastLaugh) n = (n + 1) % REC[k]; S.lastLaugh = n; laughing = sample(`${k}_${n + 1}`, t, v * 1.5, rnd(.98, 1.03)); },
+	/** her laugh as it was recorded, running on for as long as this is called every picture; it goes on where it stopped. The music makes room for it */
+	laugh(v = .8, rate = 1) { const n = S.older ? 'laughlong15' : 'laughlong7', t = now(), b = rec[n]; if (!b) { if (v > .3) fx.giggle(0, v * .6); return; } S.lgT = t; if (v > .03) { if (!long || long.n !== n) { cutLong(t); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; g.gain.value = 0; s.connect(g).connect(sfx); const from = (S['at' + n] || 0) % b.duration; s.start(t, from); long = { n, s, g, t, from, rate }; } long.g.gain.setTargetAtTime(v, t, .05); duck.gain.setTargetAtTime(1 - .5 * Math.min(1, v), t, .15); } else cutLong(t); },
 	/** and stops short */
 	unlaugh() { if (!laughing) return; const t = now(); laughing.g.gain.cancelScheduledValues(t); laughing.g.gain.setTargetAtTime(0, t, .06); laughing.end = t + .2; },
 	/** somebody walks away from the door: each step a little farther */

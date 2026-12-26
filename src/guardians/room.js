@@ -7,6 +7,7 @@
  * The light: light.js. How the files are made: scripts/guardians/README.md.
  */
 import { WebGLRenderer, Scene, Color, PerspectiveCamera, LoadingManager, SRGBColorSpace, NoColorSpace, RepeatWrapping, Vector2, Vector3, Group, Mesh, Points, PlaneGeometry, BufferGeometry, BufferAttribute, MeshBasicMaterial, ShaderMaterial, AdditiveBlending, DoubleSide, HalfFloatType, DepthTexture, FloatType, WebGLRenderTarget, NoToneMapping, AnimationMixer, LoopOnce, LoopRepeat, Raycaster, Box3, Box3Helper, MathUtils, NearestFilter } from 'three';
+import { weathered, atRest } from './weather.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -97,7 +98,7 @@ function tearable(m) {
 			vec3 c = d > .009 ? pap : d > 0. ? core : wall * (d2 > 0. ? .45 : 1.); diffuseColor.rgb = mix(diffuseColor.rgb, c, uTorn); } }
 			float roughnessFactor = clamp(vC.a, .08, 1.);`); }; m.customProgramCacheKey = () => key() + 'torn';
 }
-const texs = {}, texture = (n) => { const o = texs[n]; if (o && o.isTexture) return o; if (o) return null; texs[n] = picture(`./tex${L}/${n}.ktx2`).then((t) => (texs[n] = t)); return null; };
+const texs = {}, texture = (n) => { const o = texs[n]; if (o && o.isTexture) return o; if (o) return null; texs[n] = picture(`./tex${L}/${n}.ktx2`).then((t) => (texs[n] = t)).catch(() => { setTimeout(() => { texs[n] = undefined; }, 1500); }); return null; };   // (one that did not come is asked for again)
 async function house() {
 	const need = new Map(), P = (n, data) => { const k = n + (data ? '_nr' : ''); if (!need.has(k)) need.set(k, picture(`./tex${L}/${k}.ktx2`, data).then((t) => { if (!data) texs[k] = t; return t; })); return need.get(k); };
 	const file = gltf.loadAsync(`./models${L}/room.glb`), lm = Object.entries({ tAd: 'A_day', tBd: 'B_day', tCd: 'C_day', tAw: 'A_warm', tBw: 'B_warm' }).map(([u, f]) => picture(`./lm${L}/${f}.ktx2`, true, false).then((t) => { t.anisotropy = 1; U[u].value = t; }));
@@ -114,10 +115,11 @@ async function house() {
 			const t = TEX[k], a = { atlas, front2, thin: thin ? (k === 'lace' ? .5 : .16) : 0, metal: k === 'metal', alpha: k === 'lace' || k === 'glass', opacity: k === 'glass' ? .07 : 0, glow: glow[k] };
 			if (t) { a.map = await P(t[0]); if (t[1]) a.nr = await P(t[1], true); a.rmap = !!t[2]; a.relief = t[3]; }
 			if (k === 'clock') { things.clock = { value: a.map, six: a.map, five: await P('clock555') }; a.uniforms = { tMap: things.clock }; }
+			if (/^pic\d$/.test(k)) { things[k] = { value: a.map }; a.uniforms = { tMap: things[k] }; }   // (what hangs in the frames changes as she grows up)
 			if (thin) { a.uniforms = { uWind: wind }; a.vpars = 'uniform float uWind;'; a.vert = `{ vec3 w = (modelMatrix * vec4(position, 1.)).xyz; float k = smoothstep(2.25, ${k === 'lace' ? '.9' : '.2'}, w.y); transformed.x -= ${k === 'lace' ? '.030' : '.010'} * k * (.6 + .6 * sin(uWind * .9 + w.z * 2.2) + .25 * sin(uWind * 2.3 + w.z * 7. + w.y * 2.)); }`; }
-			mats[id] = baked(a, TAPS); if (k === 'paper') tearable(mats[id]);
+			mats[id] = baked(a, TAPS); if (k === 'paper' && !front2) tearable(mats[id]); if ((atlas === 'C' && k !== 'walnut') || k === 'shingle') weathered(mats[id], k, front2);
 		}
-		o.material = mats[id]; if (k === 'lace') o.renderOrder = 3; if (k === 'glass') o.renderOrder = 4;
+		if (front2) atRest(o); o.material = mats[id]; if (k === 'lace') o.renderOrder = 3; if (k === 'glass') o.renderOrder = 4;
 		let own = o; while (own.parent !== world) own = own.parent; if (own !== o) things[own.name] = own;
 		if (PHONE && k === 'lace') { /* (too fine for a phone's shadow) */ } else if (atlas !== 'C' && k !== 'glass') casters.push([o, k === 'lace' ? await P('lace') : null]); else if (/walnut|shingle/.test(k) === false && k !== 'glass') casters.push([o, null]);
 	}

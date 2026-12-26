@@ -1,0 +1,10 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox','--autoplay-policy=no-user-gesture-required']); g=b.new_page(viewport=dict(width=300,height=200)); g.set_default_timeout(200000); g.on('pageerror',lambda e:print('ERR',str(e)[:300])); g.on('response',lambda r:print(r.status,r.url) if r.status>=400 else None)
+    g.add_init_script("window.PL=[];const s0=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.loop&&this.buffer.duration>3)PL.push('LONG'+this.buffer.duration.toFixed(1));if(!this.loop&&this.buffer&&Math.abs(this.buffer.duration-2)>.001)PL.push(+this.buffer.duration.toFixed(2));return s0.apply(this,a)};const c0=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...r){if(d instanceof AudioDestinationNode){const A=this.context.createAnalyser();A.fftSize=16384;c0.call(this,A);window.AN=A}return c0.call(this,d,...r)};window.lev=()=>{const f=new Float32Array(16384);AN.getFloatTimeDomainData(f);let s=0;for(const x of f)s+=x*x;return +(10*Math.log10(s/16384+1e-9)).toFixed(1)}")
+    for sc,beat,am in(('','clap',2.4),('','play',.7),('&scene=2&toy=clown','toy2',.4),('&scene=2&toy=clown','friend2',4),('&scene=3&toy=clown','loud3',5.5)):
+        g.goto('http://127.0.0.1:8123/rooms/guardians/?hold&lite'+sc); g.wait_for_function('window.__room&&window.__room.things.held&&window.__room.story.two'); g.evaluate("window.__pick='clown';__room.story.begin()"); g.wait_for_timeout(2500); g.evaluate(f"__room.story.to('{beat}',{am});PL.length=0")
+        LV=[]
+        for i in range(16): g.evaluate("(()=>{const s=__room.story;s.T.busy=1;for(let i=0;i<6;i++)s.run(.05,50+performance.now()/1000)})()"); g.wait_for_timeout(200); LV.append(g.evaluate('lev()'))
+        print(beat,LV,g.evaluate("PL"),flush=True)
+    b.close()
