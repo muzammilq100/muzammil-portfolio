@@ -6,7 +6,7 @@
  * makeDog     a Doberman: skin, and short hair drawn in layers over it (from Doberman-fur-working-files)
  * night       the light of the dark room round the table: three small lamps, worked out in the material itself
  */
-import { Vector3, Quaternion, Matrix4, Group, AnimationMixer, LoopRepeat, MathUtils, BufferAttribute, MeshPhysicalMaterial, SkinnedMesh, ShaderChunk, Color, Mesh, TubeGeometry, QuadraticBezierCurve3 } from 'three';
+import { Vector2, Vector3, Quaternion, Matrix4, Group, AnimationMixer, LoopRepeat, MathUtils, BufferAttribute, MeshPhysicalMaterial, SkinnedMesh, ShaderChunk, Color, Mesh, TubeGeometry, QuadraticBezierCurve3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clone as twin } from 'three/examples/jsm/utils/SkeletonUtils.js';
 const { clamp, damp } = MathUtils, UP = new Vector3(0, 1, 0), qa = new Quaternion(), qb = new Quaternion(), qc = new Quaternion(), v1 = new Vector3(), v2 = new Vector3(), m1 = new Matrix4();
@@ -15,7 +15,9 @@ const { clamp, damp } = MathUtils, UP = new Vector3(0, 1, 0), qa = new Quaternio
 const spin = (b, q) => { b.getWorldQuaternion(qa).premultiply(q); b.parent.getWorldQuaternion(qb); b.quaternion.copy(qb.invert().multiply(qa)); b.updateMatrixWorld(true); };
 
 // ------------------------------------------------------------------ Noor
-const POSES = ['stand', 'paint', 'paintB', 'back', 'stepL', 'passL', 'stepR', 'passR', 'palm', 'ears', 'danceA', 'danceB', 'carry', 'still', 'sit', 'slump', 'hold', 'knob', 'give', 'keep', 'hangA', 'hangB', 'desk'];
+/** on a chair, her hands in her lap (act30.py, P_chair): how each bone is turned */
+const CHAIR = {"root":[0,0,0,1],"hips":[0,0,0,1],"pelvis":[0.9511,0,0,0.309],"thighL":[-0.433,0.0019,-0.0052,0.9014],"shinL":[0.6703,0.0025,0.0053,0.7421],"footL":[-0.4758,0.1455,-0.1495,0.8544],"thighR":[-0.433,-0.0019,0.0052,0.9014],"shinR":[0.6703,-0.0025,-0.0053,0.7421],"footR":[-0.4758,-0.1455,0.1495,0.8544],"spine":[-0.005,0,0,1],"chest":[0.027,0,0,0.9996],"hair1":[-0.9942,0,0,0.1077],"hair2":[-0.0618,0,0,0.9981],"neck":[0.0778,0,0,0.997],"head":[0.0224,0,0,0.9997],"upperarmL":[0.9164,0.1312,0.2538,0.2804],"forearmL":[-0.3722,0.2056,0.1588,0.8911],"handL":[-0.1735,0,-0.0258,0.9845],"upperarmR":[0.9274,-0.0984,-0.2502,0.2602],"forearmR":[-0.3525,-0.2034,-0.1616,0.899],"handR":[-0.1884,0,0.0312,0.9816]};
+const POSES = ['stand', 'paint', 'paintB', 'back', 'stepL', 'passL', 'stepR', 'passR', 'palm', 'ears', 'danceA', 'danceB', 'carry', 'still', 'sit', 'slump', 'hold', 'knob', 'give', 'keep', 'hangA', 'hangB', 'desk', 'chair'];
 /** the paint on her mouth. uSm: how much there is of it, uWash: how far it has run. aB: where on the doll, in metres, whatever pose she is in */
 export const smile = { uSm: { value: 1 }, uWash: { value: 0 } };
 function paintedOn(m, own = smile) {
@@ -42,7 +44,8 @@ export function makeDoll(file, dress, { big = 1.25, STILL = false, groundAt = nu
 	const N = copy ? twin(file.scene) : file.scene, B = {}, skin = [], g = new Group(); g.add(N); g.visible = false; g.scale.setScalar(big);
 	N.traverse((o) => { if (o.isBone) B[o.name] = o; if (o.isSkinnedMesh) skin.push(o); if (!o.isMesh) return; o.frustumCulled = false; if (copy) o.material = o.material.clone(); o.material.metalness = 0; o.material.metalnessMap = null; if (o.material.map) o.material.map.anisotropy = 8; dress(o); });
 	for (const o of skin) { bindPlaces(o); paintedOn(o.material, copy ? { uSm: { value: 0 }, uWash: { value: 0 } } : smile); }
-	const pose = Object.fromEntries(POSES.map((n) => [n, {}])); for (const tr of file.animations[0].tracks) { const [b, k] = tr.name.split('.'); if (k !== 'quaternion' || !B[b]) continue; POSES.forEach((n, i) => { let j = 0; tr.times.forEach((t, x) => { if (Math.abs(t - i / 10) < Math.abs(tr.times[j] - i / 10)) j = x; }); pose[n][b] = new Quaternion().fromArray(tr.values, j * 4); }); }
+	const pose = Object.fromEntries(POSES.map((n) => [n, {}])); for (const tr of file.animations[0].tracks) { const [b, k] = tr.name.split('.'); if (k !== 'quaternion' || !B[b]) continue; POSES.forEach((n, i) => { if (n === 'chair') return; let j = 0; tr.times.forEach((t, x) => { if (Math.abs(t - i / 10) < Math.abs(tr.times[j] - i / 10)) j = x; }); pose[n][b] = new Quaternion().fromArray(tr.values, j * 4); }); }
+	pose.chair = Object.fromEntries(Object.entries(CHAIR).filter(([b]) => B[b]).map(([b, q]) => [b, new Quaternion(...q).normalize()]));
 	const mix = Object.fromEntries(POSES.map((n) => [n, 0])), want = { stand: 1 }, face = { Smile: 0, Painted: 0, Fright: 0, Down: 0, Sit: 0 }, wish = { ...face }, head = { y: 0, p: 0, r: 0, Y: 0, P: 0, R: 0, v: 2.4 }, at = { x: 0, y: 0, yaw: 0, lift: 0 }, S = { breath: 1, laugh: 0, shiver: 0, feet: true }; let speed = 3;
 	const as = (o, v = 3) => { for (const k in want) delete want[k]; Object.assign(want, typeof o === 'string' ? { [o]: 1 } : o); speed = v; }, snap = (n) => { as(n); for (const k of POSES) mix[k] = want[k] || 0; }, look = (y, p = 0, v = 2.4, r = 0) => { head.Y = y; head.P = p; head.R = r; head.v = v; }, headNow = (y, p, r = 0) => { head.y = head.Y = y; head.p = head.P = p; head.r = head.R = r; };
 	// the places on her that can touch the floor
@@ -51,7 +54,7 @@ export function makeDoll(file, dress, { big = 1.25, STILL = false, groundAt = nu
 	function body(dt, t) {
 		for (const n of POSES) { mix[n] = dt ? damp(mix[n], want[n] || 0, speed, dt) : mix[n]; if (mix[n] < .001) mix[n] = 0; } for (const b in B) { if (!pose.stand[b]) continue; let w = 0; for (const n of POSES) { if (!mix[n]) continue; w += mix[n]; if (w === mix[n]) qc.copy(pose[n][b]); else qc.slerp(pose[n][b], mix[n] / w); } B[b].quaternion.copy(qc); }
 		const br = STILL ? 0 : Math.sin(t * (1.3 + face.Fright * 2)); B.chest.rotateX(br * (.009 + face.Fright * .008) * S.breath); if (S.laugh > .01) { const j = Math.sin(t * 24) * .016 * S.laugh * (.4 + .6 * Math.max(0, Math.sin(t * 1.9))); B.chest.rotateX(j); B.head.rotateZ(Math.sin(t * 2.6) * .05 * S.laugh); } if (S.shiver > .01) { B.chest.rotateZ(Math.sin(t * 41) * S.shiver * .006); B.head.rotateZ(Math.sin(t * 37) * S.shiver * .006); }
-		wish.Sit = Math.min(1, (want.sit || 0) + (want.slump || 0) + (want.hold || 0)); for (const k in face) { face[k] = dt ? damp(face[k], wish[k], k === 'Sit' ? speed : 3, dt) : face[k]; for (const m of skin) { const i = m.morphTargetDictionary?.[k]; if (i !== undefined) m.morphTargetInfluences[i] = clamp(face[k], k === 'Smile' ? -1 : 0, 1.3); } }
+		wish.Sit = Math.min(1, (want.sit || 0) + (want.slump || 0) + (want.hold || 0) + (want.chair || 0)); for (const k in face) { face[k] = dt ? damp(face[k], wish[k], k === 'Sit' ? speed : 3, dt) : face[k]; for (const m of skin) { const i = m.morphTargetDictionary?.[k]; if (i !== undefined) m.morphTargetInfluences[i] = clamp(face[k], k === 'Smile' ? -1 : 0, 1.3); } }
 		for (const [a, b] of [['y', 'Y'], ['p', 'P'], ['r', 'R']]) head[a] = damp(head[a], head[b], head.v, dt); g.position.set(at.x, S.feet ? 0 : at.lift, -at.y); g.rotation.set(0, at.yaw, 0); g.updateMatrixWorld(true);
 		if (Math.abs(head.y) + Math.abs(head.p) + Math.abs(head.r) > .001) for (const [n, k] of [['neck', .35], ['head', .65]]) { spin(B[n], qc.setFromAxisAngle(UP, head.y * k)); v1.set(Math.cos(at.yaw + head.y), 0, -Math.sin(at.yaw + head.y)); spin(B[n], qc.setFromAxisAngle(v1, head.p * k)); if (head.r) { v1.set(Math.sin(at.yaw + head.y), 0, Math.cos(at.yaw + head.y)); spin(B[n], qc.setFromAxisAngle(v1, head.r * k)); } }
 		if (S.feet && groundAt) { let lo = 1e9; for (const i of soles.out) { soles.o.getVertexPosition(i, v1).applyMatrix4(soles.o.matrixWorld); lo = Math.min(lo, v1.y); } g.position.y = groundAt(at.x, -at.y) - lo + .001 + at.lift; } g.updateMatrixWorld(true);
@@ -118,13 +121,22 @@ export function makeChild(file, map, dress, big = .95) {
 }
 
 // ------------------------------------------------------------------ the dark room round the table
-export const LAMPS = { uNP: { value: [new Vector3(), new Vector3(), new Vector3()] }, uNC: { value: [new Color(0, 0, 0), new Color(0, 0, 0), new Color(0, 0, 0)] }, uAmb: { value: new Color(0, 0, 0) } };
+export const LAMPS = { uNP: { value: [new Vector3(), new Vector3(), new Vector3()] }, uNC: { value: [new Color(0, 0, 0), new Color(0, 0, 0), new Color(0, 0, 0)] }, uAmb: { value: new Color(0, 0, 0) },
+	/** the last scene only: the second lamp is a lamp with a shade, and throws shadows. uSC: from where its pool is full to where it ends, and how much of this there is */ uSM: { value: null }, uSV: { value: new Matrix4() }, uSD: { value: new Vector3(0, -1, 0) }, uSC: { value: new Vector3(.9, .8, 0) }, uSF: { value: new Vector2(10, 60) }, uSS: { value: 0 } };
+/** how much of the shaded lamp's light comes to a place */
+export const SHADE = /* glsl */`
+	uniform sampler2D uSM; uniform mat4 uSV; uniform vec3 uSD, uSC; uniform vec2 uSF; uniform float uSS;
+	float sLin(float z) { return uSF.x * uSF.y / (uSF.y - z * (uSF.y - uSF.x)); }
+	float shaded(vec3 p, vec3 n, float r, float bias) { if (uSC.z < .01) return 1.; vec3 q = p + n * bias; vec4 c = uSV * vec4(q, 1.); vec3 u = c.xyz / c.w * .5 + .5; float d = sLin(u.z), a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832, s = 0.;
+		if (uSS > .5 && u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) { for (int i = 0; i < TAPS_; i++) { float t = a + float(i) * 2.39996, k = sqrt((float(i) + .5) / float(TAPS_)) * r; s += step(d - bias * 1.4, sLin(texture2D(uSM, u.xy + vec2(cos(t), sin(t)) * k).r)); } s /= float(TAPS_); } else s = 1.;
+		vec3 l = normalize(p - uSPOS); return mix(1., s * smoothstep(uSC.y, uSC.x, dot(l, uSD)), uSC.z); }`;
 const LIGHT = /* glsl */`
-	for (int i = 0; i < 3; i++) { vec3 pw = uNP[i] - vWP; float d2 = dot(pw, pw); IncidentLight pl; pl.direction = normalize((viewMatrix * vec4(pw, 0.)).xyz); pl.visible = true; pl.color = uNC[i] / (d2 + .01); RE_Direct(pl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
+	vec3 wN = inverseTransformDirection(geometryNormal, viewMatrix); float sh1 = shaded(vWP, wN, .0022, .10);
+	for (int i = 0; i < 3; i++) { vec3 pw = uNP[i] - vWP; float d2 = dot(pw, pw); IncidentLight pl; pl.direction = normalize((viewMatrix * vec4(pw, 0.)).xyz); pl.visible = true; pl.color = uNC[i] / (d2 + .01) * (i == 1 ? sh1 : 1.); RE_Direct(pl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
 	irradiance = uAmb * PI; iblIrradiance = vec3(0.); radiance = vec3(0.);`;
 export function night(m) {
 	const f0 = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { f0 && f0.call(m, s, r); Object.assign(s.uniforms, LAMPS); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
-		s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uNP[3], uNC[3], uAmb;').replace('#include <lights_fragment_maps>', LIGHT).replace('#include <opaque_fragment>', '#include <opaque_fragment>\n{ float q = gl_FragColor.r + gl_FragColor.g + gl_FragColor.b; if (!(q < 1e4)) gl_FragColor.rgb = vec3(0.); gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0., 20.); }'); };
+		s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uNP[3], uNC[3], uAmb;\n#define uSPOS uNP[1]\n#define TAPS_ 10\n' + SHADE).replace('#include <lights_fragment_maps>', LIGHT).replace('#include <opaque_fragment>', '#include <opaque_fragment>\n{ float q = gl_FragColor.r + gl_FragColor.g + gl_FragColor.b; if (!(q < 1e4)) gl_FragColor.rgb = vec3(0.); gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0., 20.); }'); };
 	m.customProgramCacheKey = () => (key ? key.call(m) : '') + 'night'; return m;
 }
 
@@ -157,7 +169,7 @@ export function makeDogs(file, T, layers, count = 3) {
 	let src; file.scene.traverse((o) => { if (o.isSkinnedMesh) src = o; }); src.geometry.computeBoundingBox(); const b = src.geometry.boundingBox; T.unit = (b.max.x - b.min.x) / 71.8;   // (packed measures: so much of them is one of the file's own)
 	const mats = []; for (let i = layers; i >= 0; i--) mats.push(coat(i, layers, T));
 	return Array.from({ length: count }, () => {
-		const o = twin(file.scene), g = new Group(), mx = new AnimationMixer(o), acts = {}, by = {}; let sm; o.traverse((x) => { if (x.isSkinnedMesh) sm = x; if (x.isBone) by[x.name] = x; }); g.add(o); g.visible = false; for (const m of mats) { const q = new SkinnedMesh(sm.geometry, m); q.position.copy(sm.position); q.quaternion.copy(sm.quaternion); q.scale.copy(sm.scale); q.bind(sm.skeleton, sm.bindMatrix); q.frustumCulled = false; sm.parent.add(q); } sm.visible = false;
+		const o = twin(file.scene), g = new Group(), mx = new AnimationMixer(o), acts = {}, by = {}; let sm; o.traverse((x) => { if (x.isSkinnedMesh) sm = x; if (x.isBone) by[x.name] = x; }); g.add(o); g.visible = false; for (const m of mats) { const q = new SkinnedMesh(sm.geometry, m); q.position.copy(sm.position); q.quaternion.copy(sm.quaternion); q.scale.copy(sm.scale); q.bind(sm.skeleton, sm.bindMatrix); q.frustumCulled = false; if (m === mats[mats.length - 1]) q.layers.enable(5); sm.parent.add(q); } sm.visible = false;
 		for (const c of file.animations) { const a = acts[c.name] = mx.clipAction(c); a.play(); a.setEffectiveWeight(0); } const nose = Object.values(by).find((x) => /^BN_Nose_01/.test(x.name));
 		return { g, by, clips: Object.fromEntries(file.animations.map((c) => [c.name, c.duration])), show(L) { for (const n in acts) acts[n].setEffectiveWeight(0); let w = 0; for (const [, , k = 1] of L) w += k; for (const [n, t, k = 1] of L) { const a = acts[n], d = a.getClip().duration; a.enabled = true; a.setEffectiveWeight(k / w); a.time = clamp(t, 0, d - 1e-4); } mx.update(0); g.updateMatrixWorld(true); }, nose: () => nose.getWorldPosition(new Vector3()) };
 	});

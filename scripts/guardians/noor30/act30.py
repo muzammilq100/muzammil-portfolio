@@ -67,13 +67,15 @@ def P_hangB(A):    # and laughing, with her head thrown back
     bend(A,'.R',8,18,6); turn(A,'spine',X,-5); turn(A,'chest',X,-6); reach(A,'.L',(.245,-.07,1.03),(1,.3,-.7),hand=(.1,-.45,-.7)); reach(A,'.R',(-.250,-.07,.930),(-1,.3,-.7),hand=(-.15,-.45,-.8)); turn(A,'neck',X,-8); turn(A,'head',X,-14); turn(A,'head',Y,-7)
 def P_desk(A):     # at the table, her hands before her on its edge
     turn(A,'spine',X,8); turn(A,'chest',X,5); reach(A,'.R',(-.100,-.225,.655),(-1,.4,-.2),hand=(.3,-.9,-.1)); reach(A,'.L',(.100,-.225,.655),(1,.4,-.2),hand=(-.3,-.9,-.1)); turn(A,'neck',X,5); turn(A,'head',X,10)
-POSES=[('stand',P_stand),('paint',P_paint),('paintB',P_paintB),('back',P_back),('stepL',P_stepL),('passL',P_passL),('stepR',P_stepR),('passR',P_passR),('palm',P_palm),('ears',P_ears),('danceA',P_danceA),('danceB',P_danceB),('carry',P_carry),('still',P_still),('sit',P_sit),('slump',P_slump),('hold',P_hold22),('knob',P_knob),('give',P_give),('keep',P_keep),('hangA',P_hangA),('hangB',P_hangB),('desk',P_desk)]
+def P_chair(A):    # on a chair at the table: her back straight, her knees bent, her hands in her lap
+    turn(A,'pelvis',X,-36); [ (turn(A,'thigh'+s,X,-50),turn(A,'shin'+s,X,80),turn(A,'foot'+s,X,2)) for s in('.L','.R')]; turn(A,'hips',X,0); turn(A,'spine',X,3); turn(A,'chest',X,3); turn(A,'neck',X,3); turn(A,'head',X,5); reach(A,'.R',(-.030,-.190,.610),(-1,.4,-.1),hand=(.75,-.6,-.15)); reach(A,'.L',(.040,-.205,.622),(1,.4,-.1),hand=(-.75,-.6,-.15))
+POSES=[('stand',P_stand),('paint',P_paint),('paintB',P_paintB),('back',P_back),('stepL',P_stepL),('passL',P_passL),('stepR',P_stepR),('passR',P_passR),('palm',P_palm),('ears',P_ears),('danceA',P_danceA),('danceB',P_danceB),('carry',P_carry),('still',P_still),('sit',P_sit),('slump',P_slump),('hold',P_hold22),('knob',P_knob),('give',P_give),('keep',P_keep),('hangA',P_hangA),('hangB',P_hangB),('desk',P_desk),('chair',P_chair)]
 KEYS=('Smile','Painted','Fright','Down')
 if __name__=='__main__':
     if MODE[0]=='look':
         A,N=start30(); view.setup(6); rows=[]; me=bpy.data.meshes.new('cr'); import bmesh; bm=bmesh.new(); bmesh.ops.create_cone(bm,segments=12,radius1=.006,radius2=.006,depth=.26,cap_ends=True); bm.to_mesh(me); CR=bpy.data.objects.new('cr',me); bpy.context.scene.collection.objects.link(CR)
         for n in MODE[1:] or [p[0] for p in POSES]:
-            for k in N.data.shape_keys.key_blocks: k.value=float(k.name==n or(k.name=='Sit' and n in('sit','slump','hold')) or(k.name=='Grip' and n in('paint','paintB','back')))
+            for k in N.data.shape_keys.key_blocks: k.value=float(k.name==n or(k.name=='Sit' and n in('sit','slump','hold','chair')) or(k.name=='Grip' and n in('paint','paintB','back')))
             rest(A)
             if n in KEYS or n=='Basis': CR.hide_render=True; r=np.vstack([view.shot((0,-1.2,1.0),(0,0,1.0),130,380,380),view.shot((.55,-1.0,1.0),(0,0,1.0),130,380,380)])
             else:

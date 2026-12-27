@@ -66,12 +66,14 @@ Her pictures at twenty-two are his own paintings: `hers1`..`hers6` and `painting
 ## Scene four (thirty, the clown)
 
 Open it with `?scene=4`. Only the clown has a scene four; the other toys stop after scene three. If its files do not arrive, the story ends after scene three.
-- `src/guardians/scene4.js`: the moments, in order: dark4 open4 leak4 hands4 face4 kid4 laugh4 stop4 cry4 ask4 choose4, then give4 or free4, then back4 dogs4 paint4. Ten seconds to choose; when they run out he chooses, and it is give4.
+- `src/guardians/scene4.js`: the moments, in order: dark4 open4 hands4 laugh4 stop4 cry4 ask4 choose4, then give4 or free4, then back4 dogs4 paint4. Ten seconds to choose; when they run out he chooses, and it is give4.
 - `actors30.js`: Noor at thirty (`makeDoll`), the scary clown (`makeScary`), her daughter (`makeChild`), the Dobermans (`makeDogs`), the lamps of the dark (`night`, `LAMPS`; also what lights the child in the corridor).
 - `storm.js`: rain, lightning, four leaks, the bowl, the water on the floor. `corridor.js`: what is outside the door, only there while the door is open.
-- Who knocks is a secret: the only words are `WISH` ("Happy 30th Birthday, M....."), no feet show under the door, and the knock is anybody's. `WHOLE` ("... Mama.") comes when she is seen, and under the painting.
+- Who knocks is a secret: at the door there are only three knocks, no words. `WHOLE` ("Happy 30th Birthday, Mama.") is said once, when she is seen.
+- Nobody jumps. The clown has one size (`CR`) and named places (`BACK`, `NEAR`, `HIM`), she too (`SEAT`, `HANG`, `MID`); `follow(secs, who)` carries camera and clown, bone by bone, out of the last picture into the next. `check4/flow.py open|give` plays a road and lists everything that moves faster than it could; what is left is the scream, and cuts of the camera at the door.
+- Her canvases are painted over in black: `room3/black.py` -> `hers1b`..`hers6b`, `painting22b`; `blackened()` puts them up.
+- `finale.js`: the ending. Six measures are a metre (`M`). `around(k)` turns the camera from behind her to before her; the lamp in the house dies half way and everything but her is hidden (`clear`). `DOGS`: size, place in metres, when the eyes open, when each sets off. A round of the walk carries a dog of size one 2.387 (measured at its feet), so the paws do not slide. The key lamp has an edge and throws shadows (`SHADE` in `actors30.js`), the floor mirrors a little. She sits in the pose `chair` (`act30.py`, `P_chair`, copied as numbers into `actors30.js`), and `skirtOf` lets her skirt down to the floor.
 - Recordings (all CC0, `cut30.py`): laughlong30, sobs30, weep30, clown30_1..3, thunder30. The rain steps back (`aside` in `sound.js`) while a voice is heard. `check4/hear.py` records what the page plays and measures it.
 
 How it was made: Noor at thirty `noor30/` (`rig30`, `act30`, `col30`). The daughter is the doll of scene one, unchanged as a file: `girl7/` paints her clothes (`unpack.mjs`, `look.py`, `paint.py` -> `girl7.ktx2`), and `makeChild` makes her thinner, tears the hem and lets the hair out. The clown: `clown30/`. The dogs: `dog.mjs`, from Doberman-fur-working-files.
 Checks: `check4/`: `chrome.sh` starts a browser, `q.py open 'scene=4&nodof'`, `q.py shot name choose4@4 ...` (`SIZE=390x844`, `scene=4&lite` for the phone), `hit.py` the dogs against her, `hit2.py` the clown against her, `e2e.js` all three roads.
-Each dog is moved towards the lens and made smaller by the same amount (`near`): the picture is the same and nobody stands inside anybody.

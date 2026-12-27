@@ -6,6 +6,7 @@ with sync_playwright() as p:
     g.set_viewport_size(dict(width=W,height=H))
     cmd,*a=sys.argv[1:]
     if cmd=='open':
+        cd=c.new_cdp_session(g); cd.send('Network.enable'); cd.send('Network.clearBrowserCache')
         t=time.time(); g.goto('http://127.0.0.1:8123/rooms/guardians/?hold&'+(a[0] if a else '')); g.wait_for_function('window.__room&&window.__room.things.held'); print('ready',round(time.time()-t))
     elif cmd=='js': print(json.dumps(g.evaluate(a[0]),indent=None)[:6000])
     elif cmd=='shot':

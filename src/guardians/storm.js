@@ -59,5 +59,6 @@ export function makeStorm(world, TAPS, PHONE, STILL, groundAt) {
 		LEAKS.forEach(([x, y, every, at], i) => { const m = drops[i]; m.visible = false; if (!st.inside || (i === 2) || !st.drip) return; const to = i ? .024 : full.position.y; let due = -1; const u = i ? (time + at) % every : time % CYCLE; if (i) due = u; else for (const a of T3) if (u >= a && u < a + FALL + .1) due = u - a; if (due < 0) return; const z = TOP - .5 * (TOP - to) / (FALL * FALL) * due * due * 2; if (due < FALL) { m.visible = true; m.position.copy(V(x, y, Math.max(z, to))); m.scale.y = 1.2 + 4 * due; } else if (time - st.last[i] > .5) { st.last[i] = time; W.uD.value[i].z = time; if (st.sound !== 0) { if (i) fx.drip(.05 * (st.sound ?? 1), .8 + i * .18); else fx.drip(.20 * (st.sound ?? 1), .92); } } });
 		if (st.inside && time - st.next > .09) { st.next = time; W.uD.value[2].z = Math.max(W.uD.value[2].z, time - .3); if (time - st.last[2] > .7) { st.last[2] = time; W.uD.value[2].z = time; } }
 	}
-	return { g, st, bolt, shine, frame, bowl, streaks, hits, floor };
+	/** the rain leaves off: 1 all of it, 0 none */ const thin = (k) => { lg.setDrawRange(0, 2 * Math.floor(N * k)); pg.setDrawRange(0, Math.floor(M * k)); };
+	return { thin, g, st, bolt, shine, frame, bowl, streaks, hits, floor };
 }
