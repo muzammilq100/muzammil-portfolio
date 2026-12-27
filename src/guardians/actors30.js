@@ -18,13 +18,14 @@ const spin = (b, q) => { b.getWorldQuaternion(qa).premultiply(q); b.parent.getWo
 const CHAIR = {"root":[0,0,0,1],"hips":[0,0,0,1],"pelvis":[0.9511,0,0,0.309],"thighL":[-0.433,0.0019,-0.0052,0.9014],"shinL":[0.6703,0.0025,0.0053,0.7421],"footL":[-0.4758,0.1455,-0.1495,0.8544],"thighR":[-0.433,-0.0019,0.0052,0.9014],"shinR":[0.6703,-0.0025,-0.0053,0.7421],"footR":[-0.4758,-0.1455,0.1495,0.8544],"spine":[-0.005,0,0,1],"chest":[0.027,0,0,0.9996],"hair1":[-0.9942,0,0,0.1077],"hair2":[-0.0618,0,0,0.9981],"neck":[0.0778,0,0,0.997],"head":[0.0224,0,0,0.9997],"upperarmL":[0.9164,0.1312,0.2538,0.2804],"forearmL":[-0.3722,0.2056,0.1588,0.8911],"handL":[-0.1735,0,-0.0258,0.9845],"upperarmR":[0.9274,-0.0984,-0.2502,0.2602],"forearmR":[-0.3525,-0.2034,-0.1616,0.899],"handR":[-0.1884,0,0.0312,0.9816]};
 const POSES = ['stand', 'paint', 'paintB', 'back', 'stepL', 'passL', 'stepR', 'passR', 'palm', 'ears', 'danceA', 'danceB', 'carry', 'still', 'sit', 'slump', 'hold', 'knob', 'give', 'keep', 'hangA', 'hangB', 'desk', 'chair'];
 /** the paint on her mouth. uSm: how much there is of it, uWash: how far it has run. aB: where on the doll, in metres, whatever pose she is in */
-export const smile = { uSm: { value: 1 }, uWash: { value: 0 } };
+/** uShut: the marks of the hands that have been over her eyes for twenty-three years */
+export const smile = { uSm: { value: 1 }, uWash: { value: 0 }, uShut: { value: 0 } };
 function paintedOn(m, own = smile) {
 	const f0 = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => {
 		f0 && f0.call(m, s, r); Object.assign(s.uniforms, own);
 		s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aB; varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = aB;');
 		s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-		varying vec3 vB; uniform float uSm, uWash; float pH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float pN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(pH(i), pH(i + vec2(1., 0.)), f.x), mix(pH(i + vec2(0., 1.)), pH(i + 1.), f.x), f.y); }`).replace('#include <map_fragment>', `#include <map_fragment>
+		varying vec3 vB; uniform float uSm, uWash, uShut; float pH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float pN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(pH(i), pH(i + vec2(1., 0.)), f.x), mix(pH(i + vec2(0., 1.)), pH(i + 1.), f.x), f.y); }`).replace('#include <map_fragment>', `#include <map_fragment>
 		if (uSm > .01 && vB.y > .925 && vB.y < 1.07 && vB.z > .028) { vec2 p = vec2(vB.x, vB.y); float n = pN(p * 900.) * .5 + pN(p * 320.) * .5, run = uWash * (.020 + .030 * pN(vec2(p.x * 260., 3.)));
 			float ax = abs(p.x + .0014 * (pN(vec2(p.y * 300., 1.)) - .5)), c = .9650 + 11.5 * ax * ax, th = .0068 * (1. - pow(clamp(ax / .0465, 0., 1.), 2.2)) + .0011, d = abs(p.y - c) - th * (.80 + .4 * n);
 			if (p.y < c) d = max(abs(p.y - c) - th - run * smoothstep(.35, .8, pN(vec2(p.x * 420., 7.))), 0.) > 0. ? abs(p.y - c) - th - run * smoothstep(.35, .8, pN(vec2(p.x * 420., 7.))) : -.001;
@@ -32,7 +33,12 @@ function paintedOn(m, own = smile) {
 			vec3 red = mix(vec3(.24, .006, .008), vec3(.46, .016, .016), n); diffuseColor.rgb = mix(diffuseColor.rgb, red, in_ * (1. - clamp(crack, 0., .92)) * mix(1., gone, step(.01, uWash)) * uSm);
 			// the white that was put on her face, worn to patches; and what has run down from her eyes for years
 			float w_ = smoothstep(.40, .62, pN(p * 46. + 2.) * .7 + pN(p * 190.) * .3) * smoothstep(1.066, 1.045, p.y) * smoothstep(.930, .948, p.y) * smoothstep(.9, 1.35, length((vec2(abs(p.x), p.y) - vec2(.0355, 1.0245)) / vec2(.0205, .0125))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .68, .62), w_ * .42 * uSm * (1. - uWash * .8));
-			for (int i = 0; i < 2; i++) { float sx = i == 0 ? -1. : 1., x0 = sx * (.0365 + .002 * sin(p.y * 160. + sx)); float dn = clamp((1.017 - p.y) / .055, 0., 1.), t = smoothstep(.0021, .0006, abs(p.x - x0) - .0006 * n) * step(p.y, 1.017) * smoothstep(1., .75, dn); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030, .026, .030), t * .62 * uSm * step(.32, n)); } }`);
+			for (int i = 0; i < 2; i++) { float sx = i == 0 ? -1. : 1., x0 = sx * (.0365 + .002 * sin(p.y * 160. + sx)); float dn = clamp((1.017 - p.y) / .055, 0., 1.), t = smoothstep(.0021, .0006, abs(p.x - x0) - .0006 * n) * step(p.y, 1.017) * smoothstep(1., .75, dn); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030, .026, .030), t * .62 * uSm * step(.32, n)); } }
+		if (uShut > .01 && vB.y > .95 && vB.y < 1.09 && vB.z > .01) { vec2 p = vec2(abs(vB.x), vB.y); float n = pN(vB.xy * 420.) * .5 + pN(vB.xy * 130.) * .5, m = 0.;
+			// four fingers from each side, one above the other, and the lines between them where no blood came
+			for (int i = 0; i < 4; i++) { float y0 = .992 + float(i) * .0175 + (p.x - .03) * (.10 - .05 * float(i)), d = abs(p.y - y0 - .0012 * sin(p.x * 300. + float(i) * 2.)), w = .0062 * (1. - .25 * smoothstep(.03, .0, p.x)); m = max(m, smoothstep(w, w * .35, d) * smoothstep(-.004 + .004 * float(i - 1), .010, p.x)); }
+			float eye = smoothstep(.85, 1.25, length((p - vec2(.0355, 1.0245)) / vec2(.0215, .0125))); vec3 bruise = mix(vec3(.135, .050, .066), vec3(.060, .030, .050), n); diffuseColor.rgb = mix(diffuseColor.rgb, bruise, m * eye * (.42 + .38 * n) * uShut * (1. - uWash * .7));
+			float rim = smoothstep(1.7, 1.0, length((p - vec2(.0355, 1.0235)) / vec2(.0215, .0135))) * eye; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .035, .035), rim * .7 * uShut * (1. - uWash * .5)); }`);
 	}; m.customProgramCacheKey = () => (key ? key.call(m) : '') + 'smile'; m.needsUpdate = true; return m;
 }
 /** where every point of a skinned thing is when it stands as it was made */
@@ -42,7 +48,7 @@ function bindPlaces(o) { if (o.geometry.attributes.aB) return; const n = o.geome
 export function makeDoll(file, dress, { big = 1.25, STILL = false, groundAt = null, copy = false } = {}) {
 	const N = copy ? twin(file.scene) : file.scene, B = {}, skin = [], g = new Group(); g.add(N); g.visible = false; g.scale.setScalar(big);
 	N.traverse((o) => { if (o.isBone) B[o.name] = o; if (o.isSkinnedMesh) skin.push(o); if (!o.isMesh) return; o.frustumCulled = false; if (copy) o.material = o.material.clone(); o.material.metalness = 0; o.material.metalnessMap = null; if (o.material.map) o.material.map.anisotropy = 8; dress(o); });
-	for (const o of skin) { bindPlaces(o); paintedOn(o.material, copy ? { uSm: { value: 0 }, uWash: { value: 0 } } : smile); }
+	for (const o of skin) { bindPlaces(o); paintedOn(o.material, copy ? { uSm: { value: 0 }, uWash: { value: 0 }, uShut: { value: 0 } } : smile); }
 	const pose = Object.fromEntries(POSES.map((n) => [n, {}])); for (const tr of file.animations[0].tracks) { const [b, k] = tr.name.split('.'); if (k !== 'quaternion' || !B[b]) continue; POSES.forEach((n, i) => { if (n === 'chair') return; let j = 0; tr.times.forEach((t, x) => { if (Math.abs(t - i / 10) < Math.abs(tr.times[j] - i / 10)) j = x; }); pose[n][b] = new Quaternion().fromArray(tr.values, j * 4); }); }
 	pose.chair = Object.fromEntries(Object.entries(CHAIR).filter(([b]) => B[b]).map(([b, q]) => [b, new Quaternion(...q).normalize()]));
 	const mix = Object.fromEntries(POSES.map((n) => [n, 0])), want = { stand: 1 }, face = { Smile: 0, Painted: 0, Fright: 0, Down: 0, Sit: 0 }, wish = { ...face }, head = { y: 0, p: 0, r: 0, Y: 0, P: 0, R: 0, v: 2.4 }, at = { x: 0, y: 0, yaw: 0, lift: 0 }, S = { breath: 1, laugh: 0, shiver: 0, feet: true }; let speed = 3;
@@ -85,8 +91,9 @@ export function makeScary(file, dress) {
 	}
 	/** fingers closed by so much */ const curl = (s, a) => { for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (const i of [1, 2, 3]) { const b = by[s + 'Hand' + f + i]; H_.getWorldQuaternion; b.getWorldQuaternion(qa); const w = by[s + 'Hand'].getWorldQuaternion(new Quaternion()), ax = hand[s].f.clone().cross(hand[s].p).applyQuaternion(w).normalize(); spin(b, new Quaternion().setFromAxisAngle(ax, a * (i === 1 ? .8 : 1))); } }, H_ = by.Head;
 	/** the hat and the yarn, a little behind the rest of him */ const sway = (t, k = 1) => { for (const [n, s] of [['Hat1', 1], ['Hat2', 1.7], ['Yarn_L', 1.2], ['Yarn_R', -1.2]]) if (by[n]) { by[n].rotateX(Math.sin(t * 1.3 + s) * .06 * k); by[n].rotateZ(Math.sin(t * 1.7 + s * 2) * .07 * k); } };
-	const low = (() => { const o = skins.find((x) => x.isSkinnedMesh && x.geometry.attributes.position.count > 5000), n = o.geometry.attributes.position.count, L = []; for (const q of skins) { const c = q.geometry.attributes.position.count, st = Math.max(1, Math.floor(c / 150)); for (let i = 0; i < c; i += st) L.push([q, i]); } return () => { g.updateMatrixWorld(true); let m = 1e9; for (const [q, i] of L) { q.getVertexPosition(i, v1).applyMatrix4(q.matrixWorld); m = Math.min(m, v1.y); } return m; }; })();
-	return { g, by, skins, show, eye, face, reach, curl, sway, low, at: (n) => by[n].getWorldPosition(new Vector3()) };
+	/** his mouth, by so much */ const jaw = (k) => { if (by.Jaw && k) { by.Jaw.rotateX(k); by.Jaw.updateMatrixWorld(true); } };
+	const low = (() => { const o = skins.find((x) => x.isSkinnedMesh && x.geometry.attributes.position.count > 5000), n = o.geometry.attributes.position.count, L = []; for (const q of skins) { const c = q.geometry.attributes.position.count, st = Math.max(1, Math.floor(c / 150)); for (let i = 0; i < c; i += st) L.push([q, i]); } return (up = 1) => { g.updateMatrixWorld(true); let m = 1e9; for (const [q, i] of L) { q.getVertexPosition(i, v1).applyMatrix4(q.matrixWorld); m = Math.min(m, v1.y * up); } return m * up; }; })();
+	return { g, by, skins, show, eye, face, reach, curl, sway, low, jaw, at: (n) => by[n].getWorldPosition(new Vector3()) };
 }
 
 // ------------------------------------------------------------------ her daughter

@@ -63,9 +63,19 @@ On the bed in scene one everything is written as if she sat square to the room; 
 The two halves of the front were modelled open: what is put on them is placed in a group turned back by 104 degrees.
 Her pictures at twenty-two are his own paintings: `hers1`..`hers6` and `painting22` (the easel). `fx.laugh(v)`, called every picture, plays his laugh recordings whole and lowers the music; `laughlong.py` made them.
 
+## The monkey's story, and scene four with him
+
+One thread: he counts. Three at seven (`PLAY.monkey.words`), ten at fifteen, 5477 to 5481 at twenty-two (`COUNT22` in `scene3.js`), 8397 to 8401 at thirty: one for every day since she was seven. When the counting is over he comes looking.
+- `src/guardians/scene4ape.js`: dark4 open4 hands4 count4 ready4 seek4 scream4 cry4, then ask4 choose4 and give4 or free4, back4 last4 from `scene4.js` with what is his put in (`MONKEY`, `K4`). From count4 to scream4 the picture is what Noor sees.
+- Him: `monkey30/sculpt.py` works him out as a distance field on the bones of the big clown (so `makeScary` and the clips serve both), with teeth, nails and fur as thin blades; `monkey30/pack.mjs` packs him (`coarse` for phones). He has no pictures: his skin is `src/guardians/ape30.js`. He faces along his yaw, but his hips are about .7 behind the place he is given.
+- `shut` (his hands over a face), `bend` (bent until his eyes are at a height), `plant` (a foot on the floor), `climb` (hand over hand along the ceiling), `own` (over his own eyes), `beside` (behind her at the door), `toy` (the small one covers the child's eyes).
+- His voice: `monkey30/whisper.py`, a public domain voice with the throat taken out; `fx.whisper(name, loudness, where)`, fetched by `fx.counting()` when he is chosen.
+- `uShut` in `actors30.js`: the marks of his fingers on her face.
+- Checks: `check4/whole.py monkey open|give` plays everything from the first picture, `flow.py open|give|time monkey`, `hit30.py hands4@9 ...` his hands against her, `TOY=monkey hear.py`.
+
 ## Scene four (thirty, the clown)
 
-Open it with `?scene=4`. Only the clown has a scene four; the other toys stop after scene three. If its files do not arrive, the story ends after scene three.
+Open it with `?scene=4` (the clown) or `?scene=4&toy=monkey`. The clown and the monkey have a scene four; the other toys stop after scene three. Its files are asked for once the toy is chosen (`story.picked` in `room.js`). If its files do not arrive, the story ends after scene three.
 - `src/guardians/scene4.js`: the moments, in order: dark4 open4 hands4 laugh4 stop4 cry4 ask4 choose4, then give4 or free4, then back4 last4. Ten seconds to choose; when they run out he chooses, and it is give4.
 - `actors30.js`: Noor at thirty (`makeDoll`), the scary clown (`makeScary`), her daughter (`makeChild`), the lamps of the dark (`night`, `LAMPS`; also what lights the child in the corridor).
 - `storm.js`: rain, lightning, four leaks, the bowl, the water on the floor. `corridor.js`: what is outside the door, only there while the door is open.
