@@ -3,10 +3,9 @@
  * ------------------------
  * makeDoll    Noor at thirty: her poses, her faces, her head; the smile that somebody painted on her mouth
  * makeScary   the clown, as he has become: his own clips, and on top of them hands and a face that go where they are told
- * makeDog     a Doberman: skin, and short hair drawn in layers over it (from Doberman-fur-working-files)
  * night       the light of the dark room round the table: three small lamps, worked out in the material itself
  */
-import { Vector2, Vector3, Quaternion, Matrix4, Group, AnimationMixer, LoopRepeat, MathUtils, BufferAttribute, MeshPhysicalMaterial, SkinnedMesh, ShaderChunk, Color, Mesh, TubeGeometry, QuadraticBezierCurve3 } from 'three';
+import { Vector2, Vector3, Quaternion, Matrix4, Group, AnimationMixer, LoopRepeat, MathUtils, BufferAttribute, MeshPhysicalMaterial, Color, Mesh, TubeGeometry, QuadraticBezierCurve3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clone as twin } from 'three/examples/jsm/utils/SkeletonUtils.js';
 const { clamp, damp } = MathUtils, UP = new Vector3(0, 1, 0), qa = new Quaternion(), qb = new Quaternion(), qc = new Quaternion(), v1 = new Vector3(), v2 = new Vector3(), m1 = new Matrix4();
@@ -138,39 +137,4 @@ export function night(m) {
 	const f0 = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { f0 && f0.call(m, s, r); Object.assign(s.uniforms, LAMPS); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
 		s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uNP[3], uNC[3], uAmb;\n#define uSPOS uNP[1]\n#define TAPS_ 10\n' + SHADE).replace('#include <lights_fragment_maps>', LIGHT).replace('#include <opaque_fragment>', '#include <opaque_fragment>\n{ float q = gl_FragColor.r + gl_FragColor.g + gl_FragColor.b; if (!(q < 1e4)) gl_FragColor.rgb = vec3(0.); gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0., 20.); }'); };
 	m.customProgramCacheKey = () => (key ? key.call(m) : '') + 'night'; return m;
-}
-
-// ------------------------------------------------------------------ the Dobermans
-const LEN = .42;   // in the file's own measure: about five millimetres of hair
-function coat(layer, n, T) {
-	const h = layer / n, m = new MeshPhysicalMaterial({ map: T.coat, roughness: 1, metalness: 0, specularIntensity: .75 });
-	m.onBeforeCompile = (s) => {
-		Object.assign(s.uniforms, { uH: { value: h }, uMask: { value: T.mask }, uHair: { value: T.hair }, uLen: { value: LEN * T.unit } });
-		s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _flow; varying vec3 vFlow, vOP; uniform float uH, uLen; uniform sampler2D uMask;')
-			.replace('#include <begin_vertex>', 'vec3 transformed = position + (normal * uLen * uH + _flow.xyz * uLen * 1.6 * uH * uH) * _flow.w * texture2D(uMask, uv).r; vOP = position * ' + (1 / T.unit).toFixed(4) + ';')
-			.replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nvFlow = normalize(normalMatrix * mat3(bindMatrixInverse * skinMatrix * bindMatrix) * _flow.xyz);');
-		s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-			varying vec3 vFlow, vOP; uniform float uH; uniform sampler2D uMask, uHair; vec3 gHair, gMask, gT; float gShift;
-			float hs(vec3 p) { return fract(sin(dot(p, vec3(12.98, 78.23, 37.7))) * 43758.5); }
-			float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hs(i), hs(i + vec3(1, 0, 0)), f.x), mix(hs(i + vec3(0, 1, 0)), hs(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hs(i + vec3(0, 0, 1)), hs(i + vec3(1, 0, 1)), f.x), mix(hs(i + vec3(0, 1, 1)), hs(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
-			.replace('#include <map_fragment>', /* glsl */`gHair = texture2D(uHair, vMapUv).rgb; gMask = texture2D(uMask, vMapUv).rgb;
-			if (uH > 0. && (gHair.r < uH || gMask.r < .35)) discard;
-			vec3 c0 = texture2D(map, vMapUv).rgb; float tan_ = smoothstep(.25, .6, (c0.r - c0.b) / (c0.r + .02)); c0 *= mix(vec3(.62), vec3(.70, .56, .42), tan_); float patchy = vn(vOP * .35) * .6 + vn(vOP * 1.1) * .4;
-			vec3 fur = c0 * mix(.32, 1.25, smoothstep(.1, .95, gHair.r)) * (.78 + .44 * gHair.g) * (.93 + .14 * patchy); fur = mix(fur, fur * vec3(1.25, 1., .78), gHair.g * .5); diffuseColor.rgb = mix(c0, fur, gMask.r); gShift = (gHair.g - .5) * .32 + (patchy - .5) * .10;`)
-			.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(gMask.g, .72 + .2 * gHair.g, gMask.r);')
-			.replace('#include <normal_fragment_maps>', 'gT = normalize(vFlow - normal * dot(vFlow, normal));')
-			.replace('#include <lights_physical_pars_fragment>', ShaderChunk.lights_physical_pars_fragment.replace('void RE_Direct_Physical(', 'float kk(vec3 T, vec3 H, float e) { float d = dot(T, H); return smoothstep(-1., 0., d) * pow(max(0., sqrt(1. - d * d)), e); }\nvoid RE_Direct_Physical(').replace('vec3 irradiance = dotNL * directLight.color;', `vec3 irradiance = dotNL * directLight.color;
-			{ vec3 H = normalize(directLight.direction + geometryViewDir), Nn = geometryNormal; float w = smoothstep(.02, .75, dot(normalize(vNormal), directLight.direction)); vec3 t1 = normalize(gT + Nn * (.05 + gShift)), t2 = normalize(gT + Nn * (-.12 + gShift)); float s1 = kk(t1, H, 110.) * .075, s2 = kk(t2, H, 14.) * .05;
-			reflectedLight.directSpecular += directLight.color * w * gMask.r * .34 * (s1 * vec3(.9, .95, 1.) + s2 * (material.diffuseColor * 3. + .05)) * (.35 + .65 * gHair.r); }`).replace('reflectedLight.directSpecular += irradiance *', 'reflectedLight.directSpecular += (1. - gMask.r * .8) * irradiance *'));
-	}; m.customProgramCacheKey = () => 'fur'; return night(m);
-}
-/** T: { coat, mask, hair } pictures. One set of coats for all three */
-export function makeDogs(file, T, layers, count = 3) {
-	let src; file.scene.traverse((o) => { if (o.isSkinnedMesh) src = o; }); src.geometry.computeBoundingBox(); const b = src.geometry.boundingBox; T.unit = (b.max.x - b.min.x) / 71.8;   // (packed measures: so much of them is one of the file's own)
-	const mats = []; for (let i = layers; i >= 0; i--) mats.push(coat(i, layers, T));
-	return Array.from({ length: count }, () => {
-		const o = twin(file.scene), g = new Group(), mx = new AnimationMixer(o), acts = {}, by = {}; let sm; o.traverse((x) => { if (x.isSkinnedMesh) sm = x; if (x.isBone) by[x.name] = x; }); g.add(o); g.visible = false; for (const m of mats) { const q = new SkinnedMesh(sm.geometry, m); q.position.copy(sm.position); q.quaternion.copy(sm.quaternion); q.scale.copy(sm.scale); q.bind(sm.skeleton, sm.bindMatrix); q.frustumCulled = false; if (m === mats[mats.length - 1]) q.layers.enable(5); sm.parent.add(q); } sm.visible = false;
-		for (const c of file.animations) { const a = acts[c.name] = mx.clipAction(c); a.play(); a.setEffectiveWeight(0); } const nose = Object.values(by).find((x) => /^BN_Nose_01/.test(x.name));
-		return { g, by, clips: Object.fromEntries(file.animations.map((c) => [c.name, c.duration])), show(L) { for (const n in acts) acts[n].setEffectiveWeight(0); let w = 0; for (const [, , k = 1] of L) w += k; for (const [n, t, k = 1] of L) { const a = acts[n], d = a.getClip().duration; a.enabled = true; a.setEffectiveWeight(k / w); a.time = clamp(t, 0, d - 1e-4); } mx.update(0); g.updateMatrixWorld(true); }, nose: () => nose.getWorldPosition(new Vector3()) };
-	});
 }
